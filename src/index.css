@@ -334,6 +334,44 @@ dialog {
   }
 }
 
+@media (min-width: 1801px) and (max-width: 2400px) {
+  .lauls-ev-header .lauls-ev-brand {
+    padding-inline: 0.75rem;
+  }
+
+  .lauls-ev-header .lauls-ev-brand > img {
+    height: 2.125rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-menu {
+    justify-content: space-between;
+    gap: 0.125rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-link {
+    padding-inline: 0.45rem;
+    font-size: 0.9rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-tools {
+    margin-inline-start: 0;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-tools > button {
+    width: 4.5rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-util:not(.lauls-ev-nav-tools) > button {
+    min-width: 5rem;
+    padding-inline: 0.65rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-cta > button {
+    min-width: 10rem;
+    padding-inline: 1rem;
+  }
+}
+
 .lauls-ev-header.is-wide .lauls-ev-menu::backdrop {
   display: none;
 }
