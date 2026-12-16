@@ -47,6 +47,9 @@ const LazyValuesSection = React.lazy(() =>
 const LazyGlobeSection = React.lazy(() =>
   import('./LaulsGlobeSection').then((module) => ({ default: module.LaulsGlobeSection }))
 );
+const LazyLeadershipSection = React.lazy(() =>
+  import('./LaulsLeadershipSection').then((module) => ({ default: module.LaulsLeadershipSection }))
+);
 
 const DeferredFooter: React.FC<{
   forceMount?: boolean;
@@ -780,6 +783,7 @@ export const LogisticsScrollStory: React.FC = () => {
             <LazyProductsSection />
             <LazyValuesSection />
             <LazyGlobeSection />
+            <LazyLeadershipSection />
           </LazyLaulsEvHeroSection>
         </React.Suspense>
       </DeferredFooter>

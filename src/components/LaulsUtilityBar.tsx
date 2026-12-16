@@ -113,6 +113,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Our Logistics Ecosystem', sectionId: 'logistics-ecosystem' },
   { label: 'Premium Steel Distribution', sectionId: 'lauls-distribution' },
   { label: 'Our Values', sectionId: 'lauls-values' },
+  { label: 'Leadership', sectionId: 'lauls-leadership' },
   { label: 'Contact', mode: 'contact' },
   { label: 'Careers', mode: 'careers' },
 ];
