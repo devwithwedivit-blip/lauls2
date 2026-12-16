@@ -6,6 +6,7 @@ import { buildCabAssembly } from './buildCab';
 import { buildCabinetAssembly, buildFlatbedAssembly } from './buildFlatbedAndCabinet';
 import { buildSteelCoilAssembly, buildRiggingAssembly } from './buildCargoCoil';
 import { ASSEMBLIES, type AssemblyId } from './specs';
+import { yieldToBrowser } from '../utils/yieldToBrowser';
 
 export interface TruckModelController {
   root: THREE.Group;
@@ -84,23 +85,41 @@ export function cloneTruckForAnimation(source: TruckModelController): TruckAnima
   };
 }
 
-export function buildTruckModel(
+export async function buildTruckModel(
   maxAnisotropy: number,
-  isSoftwareGl: boolean
-): TruckModelController {
-  const textures = createTruckTextures(maxAnisotropy);
+  isSoftwareGl: boolean,
+  onProgress?: (progress: number) => void
+): Promise<TruckModelController> {
+  const textures = await createTruckTextures(maxAnisotropy, (progress) =>
+    onProgress?.(progress * 0.68)
+  );
   const materials = createTruckMaterials(textures, isSoftwareGl);
+  onProgress?.(0.7);
+  await yieldToBrowser();
 
   const root = new THREE.Group();
   root.name = 'SanyLaulsTruckModel';
 
   const wheels = buildWheelsAssembly(materials);
+  onProgress?.(0.74);
+  await yieldToBrowser();
   const chassis = buildChassisAssembly(materials);
+  onProgress?.(0.79);
+  await yieldToBrowser();
   const cab = buildCabAssembly(materials);
+  onProgress?.(0.84);
+  await yieldToBrowser();
   const cabinet = buildCabinetAssembly(materials);
+  onProgress?.(0.89);
+  await yieldToBrowser();
   const flatbed = buildFlatbedAssembly(materials);
+  onProgress?.(0.93);
+  await yieldToBrowser();
   const coil = buildSteelCoilAssembly(materials);
+  onProgress?.(0.97);
+  await yieldToBrowser();
   const rigging = buildRiggingAssembly(materials);
+  onProgress?.(1);
 
   const assemblies: Record<AssemblyId, THREE.Group> = {
     cab,

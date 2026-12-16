@@ -40,6 +40,7 @@ import {
 } from './stage4Layout';
 import { WHITE_GANTRY_DIMS, buildWhiteGantryCrane } from './buildWhiteGantryCrane';
 import { getRenderPixelRatio } from '../utils/renderPixelRatio';
+import { yieldToBrowser } from '../utils/yieldToBrowser';
 
 export interface TruckLayerOptions {
   container: HTMLElement;
@@ -47,6 +48,8 @@ export interface TruckLayerOptions {
   onTruckReady?: () => void;
   /** Fired when each external rail texture finishes loading or fails. */
   onRailTextureReady?: (texture: 'train-sprite' | 'train-shadow', loaded: boolean) => void;
+  /** Reports progress while the first procedural truck scene is constructed. */
+  onInitializationProgress?: (progress: number) => void;
   /** Fired right before WebGL draws so the environment canvas paints in exact lockstep */
   onBeforeRender?: (frame: StoryFrameState, cam: IsoCameraState) => void;
 }
@@ -57,10 +60,6 @@ export interface TruckLayerController {
   setReducedMotion: (reduced: boolean) => void;
   setPaused: (paused: boolean) => void;
   dispose: () => void;
-}
-
-function yieldToBrowser(): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, 0));
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -133,7 +132,13 @@ function applyLocalClippingPlane(root: THREE.Object3D, plane: THREE.Plane): void
 export async function createTruckLayer(
   options: TruckLayerOptions
 ): Promise<TruckLayerController> {
-  const { container, onTruckReady, onRailTextureReady, onBeforeRender } = options;
+  const {
+    container,
+    onTruckReady,
+    onRailTextureReady,
+    onInitializationProgress,
+    onBeforeRender,
+  } = options;
   const isSoftwareGl = detectSoftwareWebGL();
 
   // 1. Transparent WebGLRenderer with PBR color pipeline, local clipping, and crisp shadows
@@ -269,6 +274,7 @@ export async function createTruckLayer(
   const craneRig = buildTowerCrane(craneMats);
   craneRig.root.position.set(YARD_LAYOUT.craneBaseX, 0, YARD_LAYOUT.craneBaseZ);
   scene.add(craneRig.root);
+  onInitializationProgress?.(0.08);
   await yieldToBrowser();
 
   // Stage 4 machinery is built when the story reaches the outbound chapter.
@@ -281,7 +287,11 @@ export async function createTruckLayer(
   const stage4PropMats: THREE.Material[] = [];
 
   // 7. Hero Asset #2: Scroll-driven SANY LAULS Truck #1 (`src/truck/buildTruckModel.ts`)
-  const truckCtrl = buildTruckModel(maxAnisotropy, isSoftwareGl);
+  const truckCtrl = await buildTruckModel(
+    maxAnisotropy,
+    isSoftwareGl,
+    (progress) => onInitializationProgress?.(0.1 + progress * 0.72)
+  );
   const loopTruckCtrl = cloneTruckForAnimation(truckCtrl);
   const truckGroundOffsetY = truckCtrl.root.position.y;
   truckCtrl.root.scale.setScalar(VEHICLE_VISUAL_SCALE);
@@ -315,6 +325,7 @@ export async function createTruckLayer(
   liftingRig.root.scale.setScalar(VEHICLE_VISUAL_SCALE);
   liftingRig.root.rotation.y = TRUCK_PARK_YAW_RAD;
   scene.add(liftingRig.root);
+  onInitializationProgress?.(0.86);
   await yieldToBrowser();
 
   // 9. Location 1 Asset #4: Continuously Looping SANY LAULS Truck #2 (S-path -> Warehouse Dock Bay T)
@@ -433,6 +444,7 @@ export async function createTruckLayer(
     1,
     STAGE4_RAIL_TRACK_BOUNDS.trainScale
   );
+  onInitializationProgress?.(0.94);
 
   // 11. Render Scheduler with Continuous Loop + Software-WebGL `afterDraw()` Fence Guard
   let disposed = false;

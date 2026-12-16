@@ -89,6 +89,19 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
+function getBootProgress(
+  initialAssets: Record<InitialAssetKey, boolean>,
+  sceneProgress: number
+): number {
+  return Math.round(
+    Object.entries(INITIAL_ASSET_WEIGHTS).reduce((total, [key, weight]) => {
+      const asset = key as InitialAssetKey;
+      if (initialAssets[asset]) return total + weight;
+      return total + (asset === 'firstWebglFrame' ? weight * sceneProgress : 0);
+    }, 0)
+  );
+}
+
 export const LogisticsScrollStory: React.FC = () => {
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -123,6 +136,7 @@ export const LogisticsScrollStory: React.FC = () => {
     trainShadow: false,
     firstWebglFrame: false,
   });
+  const sceneInitializationProgressRef = useRef(0);
   const bootStartedAtRef = useRef(0);
   const bootFinishingRef = useRef(false);
   const bootFinishTimerRef = useRef<number | null>(null);
@@ -135,10 +149,9 @@ export const LogisticsScrollStory: React.FC = () => {
     initialAssets[asset] = true;
     if (!loaded) setBootAssetError(true);
 
-    const progress = Object.entries(INITIAL_ASSET_WEIGHTS).reduce(
-      (total, [key, weight]) =>
-        total + (initialAssets[key as InitialAssetKey] ? weight : 0),
-      0
+    const progress = getBootProgress(
+      initialAssets,
+      sceneInitializationProgressRef.current
     );
     setLoadingProgress(progress);
 
@@ -407,6 +420,19 @@ export const LogisticsScrollStory: React.FC = () => {
       try {
         createdTruckLayer = await createTruckLayer({
           container: threeMount,
+          onInitializationProgress: (progress) => {
+            if (unmounted) return;
+            sceneInitializationProgressRef.current = Math.max(
+              sceneInitializationProgressRef.current,
+              clamp01(progress)
+            );
+            setLoadingProgress(
+              getBootProgress(
+                initialAssetsRef.current,
+                sceneInitializationProgressRef.current
+              )
+            );
+          },
           onBeforeRender: (frame, isoCam) => {
             paint2D(frame, isoCam);
           },

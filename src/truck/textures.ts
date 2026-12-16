@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { yieldToBrowser } from '../utils/yieldToBrowser';
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -103,8 +104,17 @@ export interface TruckTextureSet {
   dispose: () => void;
 }
 
-export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
+export async function createTruckTextures(
+  maxAnisotropy: number,
+  onProgress?: (progress: number) => void
+): Promise<TruckTextureSet> {
   const all: THREE.CanvasTexture[] = [];
+  let completedSteps = 0;
+  const yieldAfterTextureGroup = async () => {
+    completedSteps += 1;
+    onProgress?.(completedSteps / 19);
+    await yieldToBrowser();
+  };
   const reg = (t: THREE.CanvasTexture) => {
     all.push(t);
     return t;
@@ -173,6 +183,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 2. White LAULS Equipment Cabinet — Top Face (matches Top View)
   const cabinetTop = (() => {
@@ -227,6 +238,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 3. Rear White LAULS Center Plate (matches Rear View)
   const rearLaulsPlate = (() => {
@@ -285,6 +297,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 4. Cab Front Roof Fairing White LAULS Branding (matches Front View)
   const roofFairingLauls = (() => {
@@ -317,6 +330,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 5. Crisp High-Res SANY Wordmarks (Door, Roof, Grille, Mudflap)
   function createSanyText(
@@ -380,6 +394,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
   const sanyRoof = createSanyText('roof');
   const sanyGrille = createSanyText('grille');
   const sanyMudflap = createSanyText('mudflap');
+  await yieldAfterTextureGroup();
 
   // 6. Front Hexagonal Honeycomb Grille Mesh (albedo + deep bump)
   const [hexGrilleMap, hexGrilleBump] = (() => {
@@ -432,6 +447,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cb, maxAnisotropy, false, 2, 1)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 7. Front Lower Grille Red & Silver Emblem Badge
   const frontBadge = (() => {
@@ -458,6 +474,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 8. Side Cab Red/White Technical Spec Sticker
   const specSticker = (() => {
@@ -484,6 +501,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 9. Black Industrial Diamond-Plate Flatbed Deck (albedo + bump)
   const [diamondAlbedo, diamondBump] = (() => {
@@ -527,6 +545,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cb, maxAnisotropy, false, 14, 7)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 10. Cold-Rolled Steel Coil Outer Barrel (albedo + bump + roughness micro-variation)
   const [coilOuterAlbedo, coilOuterBump, coilOuterRoughness] = (() => {
@@ -589,6 +608,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cr, maxAnisotropy, false)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 11. Steel Coil End Face — High-Res Concentric Wound Sheet Layers
   const [coilEndAlbedo, coilEndBump] = (() => {
@@ -640,6 +660,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cb, maxAnisotropy, false)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 12. Fine Brushed Stainless / Machined Metal Bump Map
   const brushedMetalBump = (() => {
@@ -670,6 +691,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
     }
     return reg(finalizeTexture(c, maxAnisotropy, false, 2, 2));
   })();
+  await yieldAfterTextureGroup();
 
   // 13. Subtle Metallic Automotive Paint Micro-Flake Bump Map
   const paintFlakeBump = (() => {
@@ -690,6 +712,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
     }
     return reg(finalizeTexture(c, maxAnisotropy, false, 8, 8));
   })();
+  await yieldAfterTextureGroup();
 
   // 14. Red & White Reflective Conspicuity Tape
   const reflectiveStrip = (() => {
@@ -710,6 +733,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true, 12, 1));
   })();
+  await yieldAfterTextureGroup();
 
   // 15. Rear Underride Bar Red/Yellow Diagonal Chevrons + 2 White Center Reflectors
   const rearChevron = (() => {
@@ -762,6 +786,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   // 16. Deep Heavy Commercial Tire Tread (albedo + high-relief bump)
   const [tireTreadAlbedo, tireTreadBump] = (() => {
@@ -802,6 +827,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cb, maxAnisotropy, false, 7, 1)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 17. Tire Sidewall Molded Ribbing & Shoulder Lugs Bump
   const tireSidewallBump = (() => {
@@ -840,6 +866,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, false));
   })();
+  await yieldAfterTextureGroup();
 
   // 18. Silky Dark Charcoal-Grey Automotive Studio Cyclorama Floor (albedo + satin micro-roughness)
   const [studioFloorAlbedo, studioFloorRoughness] = (() => {
@@ -874,6 +901,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
       reg(finalizeTexture(cr, maxAnisotropy, false, 6, 6)),
     ];
   })();
+  await yieldAfterTextureGroup();
 
   // 19. High-Contrast Multi-Zone Ambient Occlusion Contact Shadow under Truck & 10 Tires
   const contactShadow = (() => {
@@ -920,6 +948,7 @@ export function createTruckTextures(maxAnisotropy: number): TruckTextureSet {
 
     return reg(finalizeTexture(c, maxAnisotropy, true));
   })();
+  await yieldAfterTextureGroup();
 
   return {
     cabinetSide,
