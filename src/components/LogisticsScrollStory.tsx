@@ -1,0 +1,618 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Compass } from 'lucide-react';
+import {
+  ENV_IMAGE_URL,
+  STAGE4_ENV_IMAGE_URL,
+  computeEnvironmentImageRect,
+  computeStage4EnvironmentImageRect,
+} from '../world/isoProjection';
+import {
+  STORY_CHAPTERS,
+  buildIsoCameraState,
+  evaluateStoryAtProgress,
+  type StoryChapter,
+} from '../world/storyTimeline';
+import { renderIsoMap2D } from '../world/renderIsoMap2D';
+import { createTruckLayer, type TruckLayerController } from '../world/createTruckLayer';
+import {
+  YardHotspotOverlay,
+  type YardHotspotOverlayHandle,
+} from './YardHotspotOverlay';
+import { LaulsEvHeroSection } from './LaulsEvHeroSection';
+import { LogisticsEcosystemSection } from './LogisticsEcosystemSection';
+import { DistributionSection } from './DistributionSection';
+import { ProductsSection } from './ProductsSection';
+import { ValuesSection } from './ValuesSection';
+import { LaulsLoadingOverlay } from './LaulsLoadingOverlay';
+
+const INITIAL_ASSET_WEIGHTS = {
+  yardEnvironment: 20,
+  stage4Environment: 20,
+  trainSprite: 12,
+  trainShadow: 6,
+  firstWebglFrame: 42,
+} as const;
+
+type InitialAssetKey = keyof typeof INITIAL_ASSET_WEIGHTS;
+
+const MIN_LOADER_DISPLAY_MS = 850;
+const LOADER_FADE_MS = 500;
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+export const LogisticsScrollStory: React.FC = () => {
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvas2dRef = useRef<HTMLCanvasElement>(null);
+  const threeMountRef = useRef<HTMLDivElement>(null);
+
+  const truckLayerRef = useRef<TruckLayerController | null>(null);
+  const hotspotOverlayRef = useRef<YardHotspotOverlayHandle | null>(null);
+  const envImageRef = useRef<HTMLImageElement | null>(null);
+  const stage4ImageRef = useRef<HTMLImageElement | null>(null);
+  const truck3DReadyRef = useRef(false);
+  const reducedMotionRef = useRef(false);
+
+  const targetProgressRef = useRef(0);
+  const smoothProgressRef = useRef(0);
+  const lastUiBucketRef = useRef(-1);
+  const lastChapterIdRef = useRef(STORY_CHAPTERS[0].id);
+
+  const [is3DTruckReady, setIs3DTruckReady] = useState(false);
+  const [activeChapter, setActiveChapter] = useState<StoryChapter>(STORY_CHAPTERS[0]);
+  const [displayProgressPct, setDisplayProgressPct] = useState(0);
+  const [dockCollapsed, setDockCollapsed] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [isBootLoading, setIsBootLoading] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [loaderFadingOut, setLoaderFadingOut] = useState(false);
+  const [bootAssetError, setBootAssetError] = useState(false);
+
+  const initialAssetsRef = useRef<Record<InitialAssetKey, boolean>>({
+    yardEnvironment: false,
+    stage4Environment: false,
+    trainSprite: false,
+    trainShadow: false,
+    firstWebglFrame: false,
+  });
+  const bootStartedAtRef = useRef(0);
+  const bootFinishingRef = useRef(false);
+  const bootFinishTimerRef = useRef<number | null>(null);
+  const bootFadeTimerRef = useRef<number | null>(null);
+
+  const markInitialAssetReady = useCallback((asset: InitialAssetKey, loaded = true) => {
+    const initialAssets = initialAssetsRef.current;
+    if (initialAssets[asset]) return;
+
+    initialAssets[asset] = true;
+    if (!loaded) setBootAssetError(true);
+
+    const progress = Object.entries(INITIAL_ASSET_WEIGHTS).reduce(
+      (total, [key, weight]) =>
+        total + (initialAssets[key as InitialAssetKey] ? weight : 0),
+      0
+    );
+    setLoadingProgress(progress);
+
+    if (
+      bootFinishingRef.current ||
+      !Object.values(initialAssets).every(Boolean)
+    ) {
+      return;
+    }
+
+    bootFinishingRef.current = true;
+    const elapsed = performance.now() - bootStartedAtRef.current;
+    bootFinishTimerRef.current = window.setTimeout(() => {
+      setLoadingProgress(100);
+      setLoaderFadingOut(true);
+      bootFadeTimerRef.current = window.setTimeout(
+        () => setIsBootLoading(false),
+        LOADER_FADE_MS
+      );
+    }, Math.max(0, MIN_LOADER_DISPLAY_MS - elapsed));
+  }, []);
+
+  useEffect(() => {
+    if (!isBootLoading) return;
+
+    const previousRootOverflow = document.documentElement.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.documentElement.style.overflow = previousRootOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [isBootLoading]);
+
+  const scrollToProgress = useCallback((p: number) => {
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const clamped = clamp01(p);
+    const maxScroll = Math.max(1, runway.scrollHeight - window.innerHeight);
+    const targetTop = runway.offsetTop + clamped * maxScroll;
+    window.scrollTo({
+      top: targetTop,
+      behavior: reducedMotionRef.current ? 'auto' : 'smooth',
+    });
+  }, []);
+
+  const scrollToLaulsEv = useCallback(() => {
+    const el = document.getElementById('lauls-ev-home');
+    el?.scrollIntoView({
+      behavior: reducedMotionRef.current ? 'auto' : 'smooth',
+    });
+  }, []);
+
+  useEffect(() => {
+    bootStartedAtRef.current = performance.now();
+
+    const stage = stageRef.current;
+    const canvas2d = canvas2dRef.current;
+    const threeMount = threeMountRef.current;
+    if (!stage || !canvas2d || !threeMount) {
+      markInitialAssetReady('yardEnvironment', false);
+      markInitialAssetReady('stage4Environment', false);
+      markInitialAssetReady('trainSprite', false);
+      markInitialAssetReady('trainShadow', false);
+      markInitialAssetReady('firstWebglFrame', false);
+      return;
+    }
+
+    const ctx2d = canvas2d.getContext('2d');
+    if (!ctx2d) {
+      markInitialAssetReady('yardEnvironment', false);
+      markInitialAssetReady('stage4Environment', false);
+      markInitialAssetReady('trainSprite', false);
+      markInitialAssetReady('trainShadow', false);
+      markInitialAssetReady('firstWebglFrame', false);
+      return;
+    }
+
+    // 1. Reduced-motion preference listener
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncReducedMotion = () => {
+      reducedMotionRef.current = mq.matches;
+      setReducedMotion(mq.matches);
+      truckLayerRef.current?.setReducedMotion(mq.matches);
+    };
+    syncReducedMotion();
+    mq.addEventListener('change', syncReducedMotion);
+
+    // 2. Viewport sizing state
+    let viewW = Math.max(1, stage.clientWidth);
+    let viewH = Math.max(1, stage.clientHeight);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const configure2DCanvas = (w: number, h: number) => {
+      viewW = Math.max(1, Math.floor(w));
+      viewH = Math.max(1, Math.floor(h));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas2d.width = Math.floor(viewW * dpr);
+      canvas2d.height = Math.floor(viewH * dpr);
+      canvas2d.style.width = `${viewW}px`;
+      canvas2d.style.height = `${viewH}px`;
+    };
+    configure2DCanvas(viewW, viewH);
+
+    const paint2D = (
+      frame: ReturnType<typeof evaluateStoryAtProgress>,
+      isoCam: ReturnType<typeof buildIsoCameraState>
+    ) => {
+      ctx2d.save();
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderIsoMap2D(ctx2d, frame, isoCam, {
+        environmentImage: envImageRef.current,
+        stage4Image: stage4ImageRef.current,
+        show2DFallbackTruck: !truck3DReadyRef.current,
+      });
+      ctx2d.restore();
+    };
+
+    // 3. Render both synchronized layers for a given scroll progress
+    const renderAtProgress = (p: number) => {
+      const frame = evaluateStoryAtProgress(p, 0, reducedMotionRef.current);
+      const isoCam = buildIsoCameraState(frame, viewW, viewH);
+
+      if (!truck3DReadyRef.current) {
+        paint2D(frame, isoCam);
+      }
+
+      truckLayerRef.current?.syncFrame(frame, isoCam);
+      const runway = runwayRef.current;
+      const pastRunway = runway
+        ? window.scrollY >
+          runway.offsetTop + Math.max(1, runway.scrollHeight - window.innerHeight) + 12
+        : false;
+      const isYard1 = frame.activeLocation === 'yard1';
+      hotspotOverlayRef.current?.syncFrame({
+        activeLocation: frame.activeLocation,
+        envRect: isYard1
+          ? computeEnvironmentImageRect(isoCam)
+          : computeStage4EnvironmentImageRect(isoCam),
+        viewportWidth: viewW,
+        viewportHeight: viewH,
+        visible:
+          !pastRunway &&
+          (isYard1
+            ? frame.camera.stage4TransitionAlpha < 0.35
+            : frame.camera.stage4TransitionAlpha >= 0.45),
+      });
+
+      stage.dataset.storyProgress = p.toFixed(4);
+      stage.dataset.storyPhase = frame.phase;
+      stage.dataset.storyLocation = frame.activeLocation;
+      stage.dataset.stage4Phase = frame.stage4.subPhase;
+      stage.dataset.truck3dReady = truck3DReadyRef.current ? 'true' : 'false';
+
+      const pct = Math.round(p * 100);
+      if (pct !== lastUiBucketRef.current) {
+        lastUiBucketRef.current = pct;
+        setDisplayProgressPct(pct);
+      }
+      if (frame.chapter.id !== lastChapterIdRef.current) {
+        lastChapterIdRef.current = frame.chapter.id;
+        setActiveChapter(frame.chapter);
+      }
+    };
+
+    // 4. Load both high-detail LAULS industrial environment images (Location 1 + Stage 4)
+    let unmounted = false;
+    const repaintCurrent = () => {
+      if (unmounted) return;
+      renderAtProgress(smoothProgressRef.current);
+    };
+
+    const envImg = new Image();
+    envImg.decoding = 'async';
+    envImg.onload = () => {
+      if (unmounted) return;
+      envImageRef.current = envImg;
+      repaintCurrent();
+      markInitialAssetReady('yardEnvironment');
+    };
+    envImg.onerror = () => {
+      if (unmounted) return;
+      repaintCurrent();
+      markInitialAssetReady('yardEnvironment', false);
+    };
+    envImg.src = ENV_IMAGE_URL;
+
+    const stage4Img = new Image();
+    stage4Img.decoding = 'async';
+    stage4Img.onload = () => {
+      if (unmounted) return;
+      stage4ImageRef.current = stage4Img;
+      repaintCurrent();
+      markInitialAssetReady('stage4Environment');
+    };
+    stage4Img.onerror = () => {
+      if (unmounted) return;
+      repaintCurrent();
+      markInitialAssetReady('stage4Environment', false);
+    };
+    stage4Img.src = STAGE4_ENV_IMAGE_URL;
+
+    // 5. Mount Three.js 3D Overlay (Tower Crane + Steel Coil + SANY LAULS Truck)
+    let truckLayer: TruckLayerController | null = null;
+    try {
+      truckLayer = createTruckLayer({
+        container: threeMount,
+        onBeforeRender: (frame, isoCam) => {
+          paint2D(frame, isoCam);
+        },
+        onRailTextureReady: (texture, loaded) => {
+          markInitialAssetReady(
+            texture === 'train-sprite' ? 'trainSprite' : 'trainShadow',
+            loaded
+          );
+        },
+        onTruckReady: () => {
+          if (!truck3DReadyRef.current) {
+            truck3DReadyRef.current = true;
+            setIs3DTruckReady(true);
+            const frame = evaluateStoryAtProgress(
+              smoothProgressRef.current,
+              0,
+              reducedMotionRef.current
+            );
+            paint2D(frame, buildIsoCameraState(frame, viewW, viewH));
+          }
+          markInitialAssetReady('firstWebglFrame');
+        },
+      });
+      truckLayer.setReducedMotion(reducedMotionRef.current);
+    } catch {
+      // Keep the 2D story fallback usable if WebGL cannot initialize.
+      markInitialAssetReady('trainSprite', false);
+      markInitialAssetReady('trainShadow', false);
+      markInitialAssetReady('firstWebglFrame', false);
+    }
+    truckLayerRef.current = truckLayer;
+
+    // 6. Scroll progress calculation & smooth damping loop
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const computeScrollProgress = (): number => {
+      const runway = runwayRef.current;
+      if (!runway) return 0;
+      const maxScroll = Math.max(1, runway.scrollHeight - window.innerHeight);
+      const scrolled = window.scrollY - runway.offsetTop;
+      return clamp01(scrolled / maxScroll);
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const target = targetProgressRef.current;
+      const current = smoothProgressRef.current;
+
+      if (reducedMotionRef.current || Math.abs(target - current) < 0.00035) {
+        smoothProgressRef.current = target;
+        renderAtProgress(target);
+        return;
+      }
+
+      const alpha = 1 - Math.exp(-14 * dt);
+      smoothProgressRef.current = current + (target - current) * alpha;
+      renderAtProgress(smoothProgressRef.current);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const scheduleTick = () => {
+      if (rafId === 0) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    let lastPastRunway = false;
+    const isPastRunway = (): boolean => {
+      const runway = runwayRef.current;
+      if (!runway) return false;
+      return (
+        window.scrollY >
+        runway.offsetTop + Math.max(1, runway.scrollHeight - window.innerHeight) + 12
+      );
+    };
+
+    const handleScroll = () => {
+      targetProgressRef.current = computeScrollProgress();
+      const nowPast = isPastRunway();
+      if (reducedMotionRef.current || nowPast !== lastPastRunway) {
+        lastPastRunway = nowPast;
+        smoothProgressRef.current = targetProgressRef.current;
+        renderAtProgress(smoothProgressRef.current);
+      } else {
+        scheduleTick();
+      }
+    };
+
+    const handleResize = () => {
+      configure2DCanvas(stage.clientWidth, stage.clientHeight);
+      truckLayerRef.current?.resize(viewW, viewH);
+      targetProgressRef.current = computeScrollProgress();
+      renderAtProgress(smoothProgressRef.current);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      handleResize();
+    });
+    resizeObserver.observe(stage);
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize);
+
+    const initialP = computeScrollProgress();
+    targetProgressRef.current = initialP;
+    smoothProgressRef.current = initialP;
+    renderAtProgress(initialP);
+
+    return () => {
+      unmounted = true;
+      envImg.onload = null;
+      stage4Img.onload = null;
+      envImg.onerror = null;
+      stage4Img.onerror = null;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (bootFinishTimerRef.current !== null) {
+        window.clearTimeout(bootFinishTimerRef.current);
+      }
+      if (bootFadeTimerRef.current !== null) {
+        window.clearTimeout(bootFadeTimerRef.current);
+      }
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      mq.removeEventListener('change', syncReducedMotion);
+      truckLayer?.dispose();
+      truckLayerRef.current = null;
+      truck3DReadyRef.current = false;
+    };
+  }, [markInitialAssetReady]);
+
+  return (
+    <main className="relative w-full bg-slate-950 text-slate-100">
+      {isBootLoading && (
+        <LaulsLoadingOverlay
+          progress={loadingProgress}
+          fadingOut={loaderFadingOut}
+          hadAssetError={bootAssetError}
+        />
+      )}
+
+      <div
+        ref={runwayRef}
+        className="relative w-full"
+        style={{ height: '780vh' }}
+        data-testid="scroll-runway"
+      >
+        <div
+          ref={stageRef}
+          className="sticky top-0 left-0 w-full h-screen overflow-hidden select-none"
+          data-testid="logistics-stage"
+          data-story-progress="0.0000"
+          data-story-phase="warehouseIntro"
+          data-story-location="yard1"
+          data-stage4-phase="traveling"
+          data-truck-3d-ready={is3DTruckReady ? 'true' : 'false'}
+        >
+          {/* Layer 1: Unmodified LAULS Isometric Industrial Yard Environment */}
+          <canvas
+            ref={canvas2dRef}
+            data-testid="iso-map-canvas"
+            className="absolute inset-0 block w-full h-full"
+            aria-label="LAULS isometric industrial logistics yard"
+          />
+
+          {/* Layer 2: Synchronized 3D Three.js Overlay (Tower Crane + Steel Coil + SANY Truck) */}
+          <div
+            ref={threeMountRef}
+            data-testid="three-overlay"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          />
+
+          {/* Layer 3: Interactive lauls.in Location 1 Expandable Information Hotspots */}
+          <YardHotspotOverlay ref={hotspotOverlayRef} />
+
+          {/* Top-Left Editorial Story Chapter Card */}
+          <header className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 max-w-[310px] sm:max-w-[345px] pointer-events-auto">
+            <div className="rounded-xl border border-slate-700/75 bg-slate-950/88 px-4 py-3.5 shadow-xl">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                  LAULS Industrial Yard
+                </span>
+                <span className="font-mono text-slate-300">{displayProgressPct}%</span>
+              </div>
+              <p className="mt-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-300">
+                {activeChapter.label}
+              </p>
+              <h1 className="mt-0.5 text-base sm:text-lg font-semibold leading-snug text-white">
+                {activeChapter.title}
+              </h1>
+              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-300">
+                {activeChapter.subtitle}
+              </p>
+              {reducedMotion && (
+                <p className="mt-2 text-[11px] text-slate-400">
+                  Reduced motion active — direct keyframe stepping enabled.
+                </p>
+              )}
+            </div>
+          </header>
+
+          {displayProgressPct < 4 && (
+            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 pointer-events-none">
+              <div className="rounded-lg border border-slate-700/75 bg-slate-950/84 px-3 py-1.5 text-xs font-medium text-slate-200 shadow-lg">
+                Scroll to scrub loading sequence
+              </div>
+            </div>
+          )}
+
+          {displayProgressPct >= 95 && (
+            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onClick={scrollToLaulsEv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-slate-950/88 hover:bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg cursor-pointer transition-colors"
+              >
+                <span>Scroll down for LAULS</span>
+                <ChevronDown className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Collapsible Bottom 4-Scene Timeline Dock */}
+          <nav
+            aria-label="Logistics story scenes"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(740px,94vw)] flex flex-col items-center pointer-events-auto"
+          >
+            <button
+              type="button"
+              onClick={() => setDockCollapsed((v) => !v)}
+              aria-expanded={!dockCollapsed}
+              aria-label={dockCollapsed ? 'Show story controls' : 'Hide story controls'}
+              className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/88 px-3 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-900 transition-colors cursor-pointer"
+            >
+              {dockCollapsed ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  Show Timeline
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  Hide Timeline
+                </>
+              )}
+            </button>
+
+            {!dockCollapsed && (
+              <div className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 shadow-2xl">
+                <div className="flex items-center gap-3">
+                  <label htmlFor="story-progress-scrubber" className="sr-only">
+                    Scroll story progress
+                  </label>
+                  <input
+                    id="story-progress-scrubber"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={displayProgressPct}
+                    onChange={(e) => scrollToProgress(Number(e.target.value) / 100)}
+                    className="w-full accent-sky-400 cursor-pointer h-1.5"
+                  />
+                  <span className="shrink-0 w-10 text-right font-mono text-xs text-slate-300">
+                    {displayProgressPct}%
+                  </span>
+                </div>
+
+                <div className="mt-2 grid grid-cols-4 gap-1.5">
+                  {STORY_CHAPTERS.map((ch) => {
+                    const isActive = ch.id === activeChapter.id;
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => scrollToProgress(ch.jumpProgress)}
+                        className={`rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer border ${
+                          isActive
+                            ? 'bg-sky-500/20 border-sky-400/70 text-white'
+                            : 'bg-slate-900/75 border-slate-800 text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                        }`}
+                      >
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-sky-300">
+                          Stage {ch.index}
+                        </div>
+                        <div className="text-[11px] font-medium truncate">
+                          {ch.label.replace(/^(?:Scene|Stage)\s+\d\s*·\s*/, '')}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </nav>
+        </div>
+      </div>
+
+      {/* Sticky LAULS navigation spans the ecosystem, distribution, products, and values pages. */}
+      <LaulsEvHeroSection onBackToStory={() => scrollToProgress(0)}>
+        <LogisticsEcosystemSection />
+        <DistributionSection />
+        <ProductsSection />
+        <ValuesSection />
+      </LaulsEvHeroSection>
+    </main>
+  );
+};

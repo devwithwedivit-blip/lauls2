@@ -1,0 +1,377 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: #020617;
+}
+
+.lauls-hotspot-trigger {
+  transition:
+    box-shadow 150ms ease-out,
+    scale 150ms ease-out,
+    border-radius 180ms ease-out;
+}
+
+.lauls-hotspot-trigger:hover {
+  scale: 1.07;
+  box-shadow:
+    0 10px 26px rgb(15 23 42 / 0.28),
+    0 2px 6px rgb(15 23 42 / 0.14);
+}
+
+.lauls-hotspot-trigger:active {
+  scale: 0.95;
+}
+
+.lauls-hotspot-trigger:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 10px 26px rgb(15 23 42 / 0.3);
+}
+
+@media (forced-colors: active) {
+  .lauls-hotspot-trigger:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* Reset user-agent popover border/padding/background without disturbing inset fallback */
+[popover].lauls-hotspot-card {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  max-block-size: calc(100dvh - 32px);
+  transform-origin: top left;
+}
+
+@supports not selector(:popover-open) {
+  [popover].lauls-hotspot-card:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+[popover].lauls-hotspot-card:is(:popover-open, .\:popover-open) {
+  display: block;
+  animation: lauls-popover-fade-in 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover].lauls-hotspot-card:is(:popover-open, .\:popover-open) {
+    animation:
+      lauls-popover-grow 260ms ease-out both,
+      lauls-popover-fade-in 150ms ease-out both;
+    animation:
+      lauls-popover-grow 280ms linear(0, 0.45 15%, 1.06 38%, 0.98 62%, 1.01 80%, 1) both,
+      lauls-popover-fade-in 150ms ease-out both;
+  }
+}
+
+@keyframes lauls-popover-grow {
+  from {
+    scale: 0.92;
+  }
+}
+
+@keyframes lauls-popover-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@position-try --lauls-card-below {
+  position-area: block-end span-all;
+  margin: 10px 0 0 0;
+}
+
+@position-try --lauls-card-above {
+  position-area: block-start span-all;
+  margin: 0 0 10px 0;
+}
+
+@supports (position-area: block-end) {
+  [popover].lauls-hotspot-card {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    margin-inline-start: 10px;
+    position-area: inline-end span-block-end;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-inline flip-block,
+      --lauls-card-below,
+      --lauls-card-above;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].lauls-hotspot-card {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}
+
+/* LAULS landing section — responsive navigation and accessible dialog */
+.lauls-ev-header.is-measuring,
+.lauls-ev-header.is-measuring * {
+  transition: none !important;
+}
+
+.lauls-ev-header-inner > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.lauls-ev-brand {
+  position: relative;
+}
+
+.lauls-ev-brand[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 1.25rem;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: linear-gradient(90deg, #03237a 0%, #16a34a 100%);
+  border-radius: 3px 3px 0 0;
+}
+
+.lauls-ev-menu[popover] {
+  position: fixed;
+  inset: auto;
+  inset-block-start: var(--lauls-ev-menu-top, 4.25rem);
+  inset-inline-end: 1rem;
+  inline-size: min(84dvw, 21rem);
+  max-inline-size: calc(100dvw - 2rem);
+  block-size: fit-content;
+  max-block-size: var(--lauls-ev-menu-max-height, calc(100dvh - 5.5rem));
+  margin: 0.5rem 0 0 0;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.22);
+  overflow: auto;
+  display: none;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lauls-ev-menu[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-nav-spacer {
+  display: none;
+}
+
+.lauls-ev-menu[popover] li > :is(button, a) {
+  width: 100%;
+  justify-content: flex-start;
+  border-left: 0;
+  border-radius: 0.625rem;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-menu-btn {
+  display: none;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-menu {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1 1 auto;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  max-block-size: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 0;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-nav-spacer {
+  display: block;
+  flex: 1 1 auto;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-menu::backdrop {
+  display: none;
+}
+
+.lauls-ev-display-title {
+  font-size: clamp(2.1rem, 1.2rem + 3vw, 4.25rem);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.lauls-ev-pill {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.lauls-ev-pill:hover {
+  transform: translateY(-1px);
+}
+
+.lauls-ev-pill:active {
+  transform: scale(0.97);
+}
+
+.lauls-ev-header :where(a, button):focus-visible,
+.lauls-ev-pill:focus-visible,
+.lauls-ev-dialog :where(button, a, input, select):focus-visible {
+  outline: 2px solid #03237a;
+  outline-offset: 2px;
+}
+
+.lauls-ev-dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+@media (forced-colors: active) {
+  .lauls-ev-header {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .lauls-ev-brand[aria-current="page"]::after {
+    background: Highlight;
+  }
+
+  .lauls-ev-pill,
+  .lauls-ev-nav-cta > button,
+  .lauls-ev-menu[popover] {
+    border: 1px solid ButtonText;
+  }
+
+  .lauls-ev-header :where(a, button):focus-visible,
+  .lauls-ev-pill:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* Prevent underlying page scrolling while any modal <dialog> is open (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Our Logistics Ecosystem 4x2 Grid Cards — LAULS Blue hover & click states */
+.lauls-eco-card {
+  color: #0f172a;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    transform 150ms ease-out;
+}
+
+.lauls-eco-card-btn {
+  color: inherit;
+}
+
+.lauls-eco-card-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.lauls-eco-card-btn:focus-visible {
+  outline: none;
+}
+
+.lauls-eco-card-arrow {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.lauls-eco-card:has(.lauls-eco-card-btn:hover),
+.lauls-eco-card:has(.lauls-eco-card-btn:focus-visible),
+.lauls-eco-card[data-active="true"] {
+  background-color: #006bd6;
+  color: #ffffff;
+}
+
+.lauls-eco-card:has(.lauls-eco-card-btn:hover) img,
+.lauls-eco-card:has(.lauls-eco-card-btn:focus-visible) img,
+.lauls-eco-card[data-active="true"] img {
+  transform: scale(1.03);
+  filter: drop-shadow(0 8px 18px rgb(2 6 23 / 0.22));
+}
+
+.lauls-eco-card:has(.lauls-eco-card-btn:hover) .lauls-eco-card-arrow,
+.lauls-eco-card:has(.lauls-eco-card-btn:focus-visible) .lauls-eco-card-arrow,
+.lauls-eco-card[data-active="true"] .lauls-eco-card-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.lauls-eco-card:has(.lauls-eco-card-btn:active) {
+  background-color: #03237a;
+  color: #ffffff;
+  transform: scale(0.992);
+}
+
+.lauls-eco-card:has(.lauls-eco-card-btn:focus-visible) {
+  outline: 3px solid #03237a;
+  outline-offset: -3px;
+}
+
+.lauls-eco-dialog :where(button, a):focus-visible {
+  outline: 2px solid #03237a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lauls-eco-card,
+  .lauls-eco-card img,
+  .lauls-eco-card-arrow {
+    transition: none;
+  }
+
+  .lauls-eco-card:has(.lauls-eco-card-btn:hover) img,
+  .lauls-eco-card:has(.lauls-eco-card-btn:focus-visible) img,
+  .lauls-eco-card[data-active="true"] img,
+  .lauls-eco-card:has(.lauls-eco-card-btn:active) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lauls-eco-card:has(.lauls-eco-card-btn:hover),
+  .lauls-eco-card:has(.lauls-eco-card-btn:focus-visible),
+  .lauls-eco-card[data-active="true"] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .lauls-eco-card:has(.lauls-eco-card-btn:focus-visible) {
+    outline: 3px solid CanvasText;
+  }
+}
