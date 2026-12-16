@@ -128,7 +128,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
 
     const headerRef = useRef<HTMLElement | null>(null);
     const headerInnerRef = useRef<HTMLDivElement | null>(null);
-    const navListRef = useRef<HTMLUListElement | null>(null);
+    const navListRef = useRef<HTMLDivElement | null>(null);
     const dialogRef = useRef<HTMLDialogElement | null>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -658,41 +658,40 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                 <span>Menu</span>
               </button>
 
-              <ul
+              <div
                 id={menuId}
                 ref={navListRef}
-                role="list"
-                className="lauls-ev-menu list-none m-0 p-0"
+                className="lauls-ev-menu"
               >
-                {NAV_ITEMS.map((item, idx) => (
-                  <li key={item.label} className="lauls-ev-nav-item">
-                    {'sectionId' in item ? (
-                      <a
-                        href={`#${item.sectionId}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          closeMobileMenu();
-                          onNavigateSection(item.sectionId);
-                        }}
-                        className={`lauls-ev-nav-link inline-flex h-full items-center ${
-                          idx === 0 ? 'pl-2.5 pr-2 xl:pl-3.5 xl:pr-3' : 'px-2 xl:px-3'
-                        } h-12 text-[clamp(0.72rem,0.6rem+0.25vw,0.98rem)] font-medium text-[#0b1729] hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors`}
-                      >
-                        {item.label}
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => openDialog(item.mode, e.currentTarget)}
-                        className="lauls-ev-nav-link inline-flex h-12 items-center px-2 xl:px-3 text-[clamp(0.72rem,0.6rem+0.25vw,0.98rem)] font-medium text-[#0b1729] hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
-                      >
-                        {item.label}
-                      </button>
-                    )}
-                  </li>
-                ))}
+                <ul className="lauls-ev-menu-links list-none m-0 p-0">
+                  {NAV_ITEMS.map((item) => (
+                    <li key={item.label} className="lauls-ev-nav-item">
+                      {'sectionId' in item ? (
+                        <a
+                          href={`#${item.sectionId}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            closeMobileMenu();
+                            onNavigateSection(item.sectionId);
+                          }}
+                          className="lauls-ev-nav-link inline-flex h-12 items-center px-2 text-[clamp(0.72rem,0.6rem+0.25vw,0.98rem)] font-medium text-[#0b1729] hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors"
+                        >
+                          {item.label}
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => openDialog(item.mode, e.currentTarget)}
+                          className="lauls-ev-nav-link inline-flex h-12 items-center px-2 text-[clamp(0.72rem,0.6rem+0.25vw,0.98rem)] font-medium text-[#0b1729] hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          {item.label}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
 
-                <li className="lauls-ev-nav-util lauls-ev-nav-tools">
+                <div className="lauls-ev-menu-controls" role="group" aria-label="Utility actions">
                   <button
                     type="button"
                     aria-label="Search Lauls Limited services"
@@ -701,9 +700,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   >
                     <Search className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" aria-hidden="true" />
                   </button>
-                </li>
 
-                <li className="lauls-ev-nav-util">
                   <button
                     type="button"
                     onClick={() => onLocaleChange(locale === 'EN' ? 'HI' : 'EN')}
@@ -713,9 +710,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                     <span>{locale}</span>
                     <ChevronDown className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                   </button>
-                </li>
 
-                <li className="lauls-ev-nav-cta">
                   <button
                     type="button"
                     onClick={(e) => openDialog('freight', e.currentTarget)}
@@ -724,8 +719,8 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                     <span>Freight inquiry</span>
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </button>
-                </li>
-              </ul>
+                </div>
+              </div>
             </nav>
           </div>
         </header>

@@ -248,18 +248,53 @@ dialog {
   overflow: auto;
   display: none;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 .lauls-ev-menu[popover]:is(:popover-open, .\:popover-open) {
   display: flex;
 }
 
-.lauls-ev-menu[popover] li > :is(button, a) {
+.lauls-ev-menu-links {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.25rem, 1vw, 1rem);
+}
+
+.lauls-ev-menu-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-menu-links,
+.lauls-ev-menu[popover] .lauls-ev-menu-controls {
   width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-menu-links > li {
+  width: 100%;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-menu-links > li > :is(button, a),
+.lauls-ev-menu[popover] .lauls-ev-menu-controls > button {
+  width: 100%;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-menu-links > li > :is(button, a) {
   justify-content: flex-start;
-  border-left: 0;
   border-radius: 0.625rem;
+}
+
+.lauls-ev-menu[popover] .lauls-ev-menu-controls > button {
+  justify-content: space-between;
 }
 
 .lauls-ev-header.is-wide .lauls-ev-menu-btn {
@@ -284,15 +319,21 @@ dialog {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  gap: 0.75rem;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-menu-links {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.25rem, 1vw, 1rem);
+}
+
+.lauls-ev-header.is-wide .lauls-ev-menu-controls {
+  width: auto;
+  flex-direction: row;
+  align-items: center;
   gap: 0.25rem;
-}
-
-.lauls-ev-header.is-wide .lauls-ev-nav-tools {
-  margin-inline-start: clamp(1.5rem, 10vw, 14rem);
-}
-
-.lauls-ev-menu[popover] .lauls-ev-nav-tools {
-  margin-inline-start: 0;
 }
 
 /* Keep the full utility row visible on laptop screens where browser or OS scaling
@@ -307,6 +348,10 @@ dialog {
   }
 
   .lauls-ev-header.is-wide .lauls-ev-menu {
+    gap: 0.5rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-menu-links {
     gap: 0.125rem;
   }
 
@@ -315,20 +360,16 @@ dialog {
     font-size: 0.78rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-tools {
-    margin-inline-start: auto;
-  }
-
-  .lauls-ev-header.is-wide .lauls-ev-nav-tools > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:first-child {
     width: 3.5rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-util:not(.lauls-ev-nav-tools) > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:nth-child(2) {
     min-width: 4rem;
     padding-inline: 0.5rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-cta > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:last-child {
     min-width: 8.5rem;
     padding-inline: 0.65rem;
   }
@@ -344,8 +385,11 @@ dialog {
   }
 
   .lauls-ev-header.is-wide .lauls-ev-menu {
-    justify-content: space-between;
-    gap: 0.125rem;
+    gap: 0.75rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-menu-links {
+    gap: 0.25rem;
   }
 
   .lauls-ev-header.is-wide .lauls-ev-nav-link {
@@ -353,20 +397,16 @@ dialog {
     font-size: 0.9rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-tools {
-    margin-inline-start: 0;
-  }
-
-  .lauls-ev-header.is-wide .lauls-ev-nav-tools > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:first-child {
     width: 4.5rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-util:not(.lauls-ev-nav-tools) > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:nth-child(2) {
     min-width: 5rem;
     padding-inline: 0.65rem;
   }
 
-  .lauls-ev-header.is-wide .lauls-ev-nav-cta > button {
+  .lauls-ev-header.is-wide .lauls-ev-menu-controls > button:last-child {
     min-width: 10rem;
     padding-inline: 1rem;
   }
@@ -419,7 +459,7 @@ dialog {
   }
 
   .lauls-ev-pill,
-  .lauls-ev-nav-cta > button,
+  .lauls-ev-menu-controls > button:last-child,
   .lauls-ev-menu[popover] {
     border: 1px solid ButtonText;
   }
