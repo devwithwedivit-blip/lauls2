@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { OptimizedImage } from './OptimizedImage';
 
 const DISTRIBUTION_RANGES = [
   {
@@ -122,11 +123,12 @@ export const DistributionSection: React.FC = () => {
               key={range.id}
               className="lauls-eco-card relative flex min-h-[29rem] flex-col border-b border-r border-slate-200 bg-white p-5 sm:p-6"
             >
-              <img
-                src={range.image}
+              <OptimizedImage
+                asset={range.image}
                 alt={range.imageAlt}
                 width={1200}
                 height={800}
+                sizes="(max-width: 640px) 92vw, (max-width: 1023px) 46vw, 24vw"
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover transition-transform duration-200 ease-out"
               />

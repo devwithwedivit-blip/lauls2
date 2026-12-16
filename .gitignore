@@ -3,6 +3,8 @@ build/
 dist/
 coverage/
 .aistudio/
+.optimization-backup/
+.optimization-work/
 .DS_Store
 *.log
 .env*

@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { OptimizedImage } from './OptimizedImage';
 
 interface ProductItem {
   id: string;
@@ -244,11 +245,12 @@ export const ProductsSection: React.FC = () => {
                   key={product.id}
                   className="lauls-eco-card relative flex min-h-[31rem] flex-col border-b border-r border-slate-200 bg-white p-5 sm:p-6"
                 >
-                  <img
-                    src={product.image}
+                  <OptimizedImage
+                    asset={product.image}
                     alt={product.imageAlt}
                     width={1200}
                     height={800}
+                    sizes="(max-width: 640px) 92vw, (max-width: 1023px) 46vw, 24vw"
                     loading="lazy"
                     className="aspect-[4/3] w-full object-cover transition-transform duration-200 ease-out"
                   />

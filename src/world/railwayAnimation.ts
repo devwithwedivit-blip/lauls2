@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TRAIN_SHADOW_URL, TRAIN_SPRITE_URL } from '../utils/optimizedMediaKeys';
 import {
   ENV_IMAGE_CONFIG,
   ISO_COS_ELEV,
@@ -12,8 +13,8 @@ import {
  * Reused across both Train A (incoming) and Train B (outgoing) with zero model duplication.
  */
 export const GIT_TRAIN_ASSET = {
-  spriteUrl: '/assets/train/train.webp',
-  shadowUrl: '/assets/train/train-shadow.webp',
+  spriteUrl: TRAIN_SPRITE_URL,
+  shadowUrl: TRAIN_SHADOW_URL,
   spriteWidthPx: 1100,
   spriteHeightPx: 639,
   shadowWidthPx: 1240,

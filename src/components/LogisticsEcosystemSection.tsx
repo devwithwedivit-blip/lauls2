@@ -11,6 +11,7 @@ import {
   ECOSYSTEM_SERVICES,
   type EcosystemServiceItem,
 } from '../world/ecosystemServices';
+import { OptimizedImage } from './OptimizedImage';
 
 const HASH_PREFIX = '#ecosystem/';
 
@@ -191,11 +192,12 @@ export const LogisticsEcosystemSection: React.FC = () => {
                 data-active={isSelected ? 'true' : 'false'}
                 className="lauls-eco-card relative flex min-h-[18.5rem] sm:min-h-[20.5rem] flex-col justify-between border-r border-b border-slate-200 bg-white p-6 sm:p-7"
               >
-                <img
-                  src={`${service.imageUrl}?v=2`}
+                <OptimizedImage
+                  asset={service.imageUrl}
                   alt=""
                   width={service.imageWidth}
                   height={service.imageHeight}
+                  sizes="(max-width: 639px) 80vw, (max-width: 1023px) 40vw, 24vw"
                   loading="lazy"
                   className="mx-auto my-auto block max-h-[11.5rem] w-full object-contain select-none pointer-events-none transition-transform duration-200 ease-out"
                 />
@@ -290,11 +292,13 @@ export const LogisticsEcosystemSection: React.FC = () => {
                 </div>
 
                 <div className="lg:col-span-5 flex items-center justify-center">
-                  <img
-                    src={`${activeService.imageUrl}?v=2`}
+                  <OptimizedImage
+                    asset={activeService.imageUrl}
                     alt={`LAULS ${activeService.title} division illustration`}
                     width={activeService.imageWidth}
                     height={activeService.imageHeight}
+                    sizes="(max-width: 1023px) 80vw, 34vw"
+                    loading="lazy"
                     className="block max-h-[15.5rem] w-full max-w-[440px] object-contain drop-shadow-[0_20px_35px_rgba(2,6,23,0.38)] select-none"
                   />
                 </div>

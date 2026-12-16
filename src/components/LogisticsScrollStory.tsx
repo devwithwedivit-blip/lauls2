@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Compass } from 'lucide-react';
 import {
-  ENV_IMAGE_URL,
-  STAGE4_ENV_IMAGE_URL,
   computeEnvironmentImageRect,
   computeStage4EnvironmentImageRect,
 } from '../world/isoProjection';
@@ -13,24 +11,73 @@ import {
   type StoryChapter,
 } from '../world/storyTimeline';
 import { renderIsoMap2D } from '../world/renderIsoMap2D';
-import { createTruckLayer, type TruckLayerController } from '../world/createTruckLayer';
+import type { TruckLayerController } from '../world/createTruckLayer';
+import {
+  ENVIRONMENT_MEDIA_KEY,
+  STAGE4_MEDIA_KEY,
+} from '../utils/optimizedMediaKeys';
+import { getRenderPixelRatio } from '../utils/renderPixelRatio';
+import { loadResponsiveImage } from '../utils/responsiveImage';
 import {
   YardHotspotOverlay,
   type YardHotspotOverlayHandle,
 } from './YardHotspotOverlay';
-import { LaulsEvHeroSection } from './LaulsEvHeroSection';
-import { LogisticsEcosystemSection } from './LogisticsEcosystemSection';
-import { DistributionSection } from './DistributionSection';
-import { ProductsSection } from './ProductsSection';
-import { ValuesSection } from './ValuesSection';
 import { LaulsLoadingOverlay } from './LaulsLoadingOverlay';
 
+const LazyLaulsEvHeroSection = React.lazy(() =>
+  import('./LaulsEvHeroSection').then((module) => ({ default: module.LaulsEvHeroSection }))
+);
+const LazyLogisticsEcosystemSection = React.lazy(() =>
+  import('./LogisticsEcosystemSection').then((module) => ({ default: module.LogisticsEcosystemSection }))
+);
+const LazyDistributionSection = React.lazy(() =>
+  import('./DistributionSection').then((module) => ({ default: module.DistributionSection }))
+);
+const LazyProductsSection = React.lazy(() =>
+  import('./ProductsSection').then((module) => ({ default: module.ProductsSection }))
+);
+const LazyValuesSection = React.lazy(() =>
+  import('./ValuesSection').then((module) => ({ default: module.ValuesSection }))
+);
+
+const DeferredFooter: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [shouldMount, setShouldMount] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof IntersectionObserver === 'undefined') {
+      setShouldMount(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setShouldMount(true);
+        observer.disconnect();
+      },
+      { rootMargin: '1200px 0px' }
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className={shouldMount ? undefined : 'min-h-screen bg-white'}
+      style={shouldMount ? undefined : { containIntrinsicSize: 'auto 1000px' }}
+    >
+      {shouldMount ? children : null}
+    </div>
+  );
+};
 const INITIAL_ASSET_WEIGHTS = {
-  yardEnvironment: 20,
-  stage4Environment: 20,
-  trainSprite: 12,
-  trainShadow: 6,
-  firstWebglFrame: 42,
+  yardEnvironment: 25,
+  trainSprite: 10,
+  trainShadow: 5,
+  firstWebglFrame: 60,
 } as const;
 
 type InitialAssetKey = keyof typeof INITIAL_ASSET_WEIGHTS;
@@ -72,7 +119,6 @@ export const LogisticsScrollStory: React.FC = () => {
 
   const initialAssetsRef = useRef<Record<InitialAssetKey, boolean>>({
     yardEnvironment: false,
-    stage4Environment: false,
     trainSprite: false,
     trainShadow: false,
     firstWebglFrame: false,
@@ -156,7 +202,6 @@ export const LogisticsScrollStory: React.FC = () => {
     const threeMount = threeMountRef.current;
     if (!stage || !canvas2d || !threeMount) {
       markInitialAssetReady('yardEnvironment', false);
-      markInitialAssetReady('stage4Environment', false);
       markInitialAssetReady('trainSprite', false);
       markInitialAssetReady('trainShadow', false);
       markInitialAssetReady('firstWebglFrame', false);
@@ -166,7 +211,6 @@ export const LogisticsScrollStory: React.FC = () => {
     const ctx2d = canvas2d.getContext('2d');
     if (!ctx2d) {
       markInitialAssetReady('yardEnvironment', false);
-      markInitialAssetReady('stage4Environment', false);
       markInitialAssetReady('trainSprite', false);
       markInitialAssetReady('trainShadow', false);
       markInitialAssetReady('firstWebglFrame', false);
@@ -186,12 +230,12 @@ export const LogisticsScrollStory: React.FC = () => {
     // 2. Viewport sizing state
     let viewW = Math.max(1, stage.clientWidth);
     let viewH = Math.max(1, stage.clientHeight);
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = getRenderPixelRatio();
 
     const configure2DCanvas = (w: number, h: number) => {
       viewW = Math.max(1, Math.floor(w));
       viewH = Math.max(1, Math.floor(h));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = getRenderPixelRatio();
       canvas2d.width = Math.floor(viewW * dpr);
       canvas2d.height = Math.floor(viewH * dpr);
       canvas2d.style.width = `${viewW}px`;
@@ -260,79 +304,152 @@ export const LogisticsScrollStory: React.FC = () => {
       }
     };
 
-    // 4. Load both high-detail LAULS industrial environment images (Location 1 + Stage 4)
+    // 4. Load the first scene's responsive environment and release the first-paint gate.
     let unmounted = false;
+    let stage4LoadStarted = false;
+    let stage4LoadingImage: HTMLImageElement | null = null;
+    let envLoadingImage: HTMLImageElement | null = null;
+    let stage4IdleCallbackId: number | null = null;
+    let stage4FallbackTimerId: number | null = null;
+    let stageIsVisible = true;
     const repaintCurrent = () => {
       if (unmounted) return;
       renderAtProgress(smoothProgressRef.current);
     };
 
-    const envImg = new Image();
-    envImg.decoding = 'async';
-    envImg.onload = () => {
-      if (unmounted) return;
-      envImageRef.current = envImg;
-      repaintCurrent();
-      markInitialAssetReady('yardEnvironment');
-    };
-    envImg.onerror = () => {
-      if (unmounted) return;
-      repaintCurrent();
-      markInitialAssetReady('yardEnvironment', false);
-    };
-    envImg.src = ENV_IMAGE_URL;
+    void loadResponsiveImage(ENVIRONMENT_MEDIA_KEY, {
+      sizes: '100vw',
+      fetchPriority: 'high',
+      onImageCreated: (image) => {
+        envLoadingImage = image;
+      },
+    }).then(
+      (image) => {
+        if (unmounted) return;
+        envImageRef.current = image;
+        repaintCurrent();
+        markInitialAssetReady('yardEnvironment');
+      },
+      () => {
+        if (unmounted) return;
+        repaintCurrent();
+        markInitialAssetReady('yardEnvironment', false);
+      }
+    );
 
-    const stage4Img = new Image();
-    stage4Img.decoding = 'async';
-    stage4Img.onload = () => {
-      if (unmounted) return;
-      stage4ImageRef.current = stage4Img;
-      repaintCurrent();
-      markInitialAssetReady('stage4Environment');
-    };
-    stage4Img.onerror = () => {
-      if (unmounted) return;
-      repaintCurrent();
-      markInitialAssetReady('stage4Environment', false);
-    };
-    stage4Img.src = STAGE4_ENV_IMAGE_URL;
+    const startStage4Load = (priority: 'high' | 'low') => {
+      if (stage4LoadStarted) {
+        if (stage4LoadingImage && !stage4LoadingImage.complete) {
+          stage4LoadingImage.fetchPriority = priority;
+        }
+        return;
+      }
 
-    // 5. Mount Three.js 3D Overlay (Tower Crane + Steel Coil + SANY LAULS Truck)
+      stage4LoadStarted = true;
+      void loadResponsiveImage(STAGE4_MEDIA_KEY, {
+        sizes: '200vw',
+        fetchPriority: priority,
+        onImageCreated: (image) => {
+          stage4LoadingImage = image;
+        },
+      }).then(
+        (image) => {
+          if (unmounted) return;
+          stage4ImageRef.current = image;
+          repaintCurrent();
+        },
+        () => {
+          if (unmounted) return;
+          setBootAssetError(true);
+          repaintCurrent();
+        }
+      );
+    };
+
+    const scheduleStage4Preload = () => {
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+      };
+      if (idleWindow.requestIdleCallback) {
+        stage4IdleCallbackId = idleWindow.requestIdleCallback(
+          () => startStage4Load('low'),
+          { timeout: 3500 }
+        );
+      } else {
+        stage4FallbackTimerId = window.setTimeout(() => startStage4Load('low'), 1800);
+      }
+    };
+
+    const updateRendererVisibility = () => {
+      truckLayerRef.current?.setPaused(!stageIsVisible || document.hidden);
+    };
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            stageIsVisible = entry.isIntersecting;
+            updateRendererVisibility();
+          })
+        : null;
+    visibilityObserver?.observe(stage);
+    document.addEventListener('visibilitychange', updateRendererVisibility);
+
+    // 5. Load the procedural Three.js scene in its own chunk while the images decode.
     let truckLayer: TruckLayerController | null = null;
-    try {
-      truckLayer = createTruckLayer({
-        container: threeMount,
-        onBeforeRender: (frame, isoCam) => {
-          paint2D(frame, isoCam);
-        },
-        onRailTextureReady: (texture, loaded) => {
-          markInitialAssetReady(
-            texture === 'train-sprite' ? 'trainSprite' : 'trainShadow',
-            loaded
-          );
-        },
-        onTruckReady: () => {
-          if (!truck3DReadyRef.current) {
-            truck3DReadyRef.current = true;
-            setIs3DTruckReady(true);
-            const frame = evaluateStoryAtProgress(
-              smoothProgressRef.current,
-              0,
-              reducedMotionRef.current
-            );
-            paint2D(frame, buildIsoCameraState(frame, viewW, viewH));
-          }
-          markInitialAssetReady('firstWebglFrame');
-        },
-      });
-      truckLayer.setReducedMotion(reducedMotionRef.current);
-    } catch {
-      // Keep the 2D story fallback usable if WebGL cannot initialize.
+    const handleSceneLoadFailure = () => {
+      if (unmounted) return;
       markInitialAssetReady('trainSprite', false);
       markInitialAssetReady('trainShadow', false);
       markInitialAssetReady('firstWebglFrame', false);
-    }
-    truckLayerRef.current = truckLayer;
+    };
+    void import('../world/createTruckLayer').then(async ({ createTruckLayer }) => {
+      if (unmounted) return;
+      let createdTruckLayer: TruckLayerController;
+      try {
+        createdTruckLayer = await createTruckLayer({
+          container: threeMount,
+          onBeforeRender: (frame, isoCam) => {
+            paint2D(frame, isoCam);
+          },
+          onRailTextureReady: (texture, loaded) => {
+            markInitialAssetReady(
+              texture === 'train-sprite' ? 'trainSprite' : 'trainShadow',
+              loaded
+            );
+          },
+          onTruckReady: () => {
+            if (!truck3DReadyRef.current) {
+              truck3DReadyRef.current = true;
+              setIs3DTruckReady(true);
+              const frame = evaluateStoryAtProgress(
+                smoothProgressRef.current,
+                0,
+                reducedMotionRef.current
+              );
+              paint2D(frame, buildIsoCameraState(frame, viewW, viewH));
+            }
+            markInitialAssetReady('firstWebglFrame');
+            scheduleStage4Preload();
+          },
+        });
+      } catch {
+        handleSceneLoadFailure();
+        return;
+      }
+      if (unmounted) {
+        createdTruckLayer.dispose();
+        return;
+      }
+      truckLayer = createdTruckLayer;
+      truckLayerRef.current = truckLayer;
+      truckLayer.setReducedMotion(reducedMotionRef.current);
+      truckLayer.setPaused(!stageIsVisible || document.hidden);
+      const frame = evaluateStoryAtProgress(
+        smoothProgressRef.current,
+        0,
+        reducedMotionRef.current
+      );
+      truckLayer.syncFrame(frame, buildIsoCameraState(frame, viewW, viewH));
+    }).catch(handleSceneLoadFailure);
 
     // 6. Scroll progress calculation & smooth damping loop
     let rafId = 0;
@@ -385,6 +502,9 @@ export const LogisticsScrollStory: React.FC = () => {
 
     const handleScroll = () => {
       targetProgressRef.current = computeScrollProgress();
+      if (targetProgressRef.current >= 0.28) {
+        startStage4Load('high');
+      }
       const nowPast = isPastRunway();
       if (reducedMotionRef.current || nowPast !== lastPastRunway) {
         lastPastRunway = nowPast;
@@ -417,10 +537,25 @@ export const LogisticsScrollStory: React.FC = () => {
 
     return () => {
       unmounted = true;
-      envImg.onload = null;
-      stage4Img.onload = null;
-      envImg.onerror = null;
-      stage4Img.onerror = null;
+      if (stage4IdleCallbackId !== null) {
+        const idleWindow = window as Window & { cancelIdleCallback?: (id: number) => void };
+        idleWindow.cancelIdleCallback?.(stage4IdleCallbackId);
+      }
+      if (stage4FallbackTimerId !== null) {
+        window.clearTimeout(stage4FallbackTimerId);
+      }
+      if (envLoadingImage && !envLoadingImage.complete) {
+        envLoadingImage.onload = null;
+        envLoadingImage.onerror = null;
+        envLoadingImage.srcset = '';
+        envLoadingImage.src = '';
+      }
+      if (stage4LoadingImage && !stage4LoadingImage.complete) {
+        stage4LoadingImage.onload = null;
+        stage4LoadingImage.onerror = null;
+        stage4LoadingImage.srcset = '';
+        stage4LoadingImage.src = '';
+      }
       if (rafId) cancelAnimationFrame(rafId);
       if (bootFinishTimerRef.current !== null) {
         window.clearTimeout(bootFinishTimerRef.current);
@@ -429,6 +564,8 @@ export const LogisticsScrollStory: React.FC = () => {
         window.clearTimeout(bootFadeTimerRef.current);
       }
       resizeObserver.disconnect();
+      visibilityObserver?.disconnect();
+      document.removeEventListener('visibilitychange', updateRendererVisibility);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
       mq.removeEventListener('change', syncReducedMotion);
@@ -472,7 +609,7 @@ export const LogisticsScrollStory: React.FC = () => {
             aria-label="LAULS isometric industrial logistics yard"
           />
 
-          {/* Layer 2: Synchronized 3D Three.js Overlay (Tower Crane + Steel Coil + SANY Truck) */}
+          {/* Layer 2: Synchronized Three.js Overlay (Tower Crane + Steel Coil + SANY Truck) */}
           <div
             ref={threeMountRef}
             data-testid="three-overlay"
@@ -607,12 +744,16 @@ export const LogisticsScrollStory: React.FC = () => {
       </div>
 
       {/* Sticky LAULS navigation spans the ecosystem, distribution, products, and values pages. */}
-      <LaulsEvHeroSection onBackToStory={() => scrollToProgress(0)}>
-        <LogisticsEcosystemSection />
-        <DistributionSection />
-        <ProductsSection />
-        <ValuesSection />
-      </LaulsEvHeroSection>
+      <DeferredFooter>
+        <React.Suspense fallback={<div className="min-h-screen bg-white" />}>
+          <LazyLaulsEvHeroSection onBackToStory={() => scrollToProgress(0)}>
+            <LazyLogisticsEcosystemSection />
+            <LazyDistributionSection />
+            <LazyProductsSection />
+            <LazyValuesSection />
+          </LazyLaulsEvHeroSection>
+        </React.Suspense>
+      </DeferredFooter>
     </main>
   );
 };

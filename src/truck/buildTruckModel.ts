@@ -20,6 +20,70 @@ export interface TruckModelController {
   dispose: () => void;
 }
 
+export interface TruckAnimationClone {
+  root: THREE.Group;
+  assemblies: Record<AssemblyId, THREE.Group>;
+  setDriveKinematics: (wheelSpinRad: number, steerAngleRad: number) => void;
+  dispose: () => void;
+}
+
+/** Clone a truck's scene graph while sharing its geometry and materials. */
+export function cloneTruckForAnimation(source: TruckModelController): TruckAnimationClone {
+  const root = source.root.clone(true);
+  const selectionHelpers: THREE.Object3D[] = [];
+  const assemblies = {} as Record<AssemblyId, THREE.Group>;
+  const frontSteerPivots: THREE.Group[] = [];
+  const spinningWheels: THREE.Group[] = [];
+  const instanceMaterials = new Map<THREE.Material, THREE.Material>();
+  const getInstanceMaterial = (sourceMaterial: THREE.Material) => {
+    const existingMaterial = instanceMaterials.get(sourceMaterial);
+    if (existingMaterial) return existingMaterial;
+    const instanceMaterial = sourceMaterial.clone();
+    instanceMaterials.set(sourceMaterial, instanceMaterial);
+    return instanceMaterial;
+  };
+
+  root.traverse((obj) => {
+    if (obj.type === 'Box3Helper') {
+      selectionHelpers.push(obj);
+      return;
+    }
+
+    const group = obj as THREE.Group;
+    const assemblyId = group.userData.laulsTruckAssembly as AssemblyId | undefined;
+    if (assemblyId) assemblies[assemblyId] = group;
+    if (group.userData.laulsFrontSteerPivot) frontSteerPivots.push(group);
+    if (group.userData.laulsSpinningWheel) spinningWheels.push(group);
+
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh && mesh.material) {
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map(getInstanceMaterial);
+      } else {
+        mesh.material = getInstanceMaterial(mesh.material);
+      }
+    }
+  });
+  selectionHelpers.forEach((helper) => helper.removeFromParent());
+
+  function setDriveKinematics(wheelSpinRad: number, steerAngleRad: number) {
+    const clampedSteer = THREE.MathUtils.clamp(steerAngleRad, -0.52, 0.52);
+    for (const pivot of frontSteerPivots) pivot.rotation.y = clampedSteer;
+    for (const wheel of spinningWheels) wheel.rotation.z = -wheelSpinRad;
+  }
+
+  return {
+    root,
+    assemblies,
+    setDriveKinematics,
+    dispose: () => {
+      root.removeFromParent();
+      root.clear();
+      instanceMaterials.forEach((material) => material.dispose());
+    },
+  };
+}
+
 export function buildTruckModel(
   maxAnisotropy: number,
   isSoftwareGl: boolean
@@ -48,7 +112,10 @@ export function buildTruckModel(
     wheels,
   };
 
-  Object.values(assemblies).forEach((grp) => root.add(grp));
+  for (const [id, group] of Object.entries(assemblies) as [AssemblyId, THREE.Group][]) {
+    group.userData.laulsTruckAssembly = id;
+    root.add(group);
+  }
 
   // Verify grounded tire contact at y = 0
   const box = new THREE.Box3().setFromObject(wheels);

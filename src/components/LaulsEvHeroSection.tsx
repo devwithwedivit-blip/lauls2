@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { ensurePopoverSupport } from '../utils/popoverSupport';
+import { OptimizedImage } from './OptimizedImage';
 
 type DialogMode =
   | 'tracking'
@@ -724,11 +725,12 @@ export const LaulsEvHeroSection: React.FC<LaulsEvHeroSectionProps> = ({
       <div className="relative mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between px-6 sm:px-10 lg:px-14 pt-2 sm:pt-4 pb-12 lg:pb-16">
         {/* Hero Truck & Sky-Blue Vector Ribbon */}
         <div className="relative w-full">
-          <img
-            src="/assets/lauls-ev-truck-hero.png"
+          <OptimizedImage
+            asset="/assets/lauls-ev-truck-hero.png"
             alt="SANY LAULS heavy-duty electric flatbed truck carrying two steel coils"
             width={1787}
             height={740}
+            sizes="(max-width: 767px) 100vw, 1480px"
             loading="lazy"
             className="block w-full h-auto max-h-[60vh] object-contain object-right-top select-none pointer-events-none"
           />

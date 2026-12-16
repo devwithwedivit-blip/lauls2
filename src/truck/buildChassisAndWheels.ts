@@ -241,10 +241,12 @@ export function buildWheelsAssembly(materials: TruckMaterialSet): THREE.Group {
   for (const side of [1, -1] as const) {
     const steerPivot = new THREE.Group();
     steerPivot.name = side === 1 ? 'FrontSteerPivot_Right' : 'FrontSteerPivot_Left';
+    steerPivot.userData.laulsFrontSteerPivot = true;
     steerPivot.position.set(frontX, axleY, side * frontTrackHalf);
 
     const w = buildSingleWheel(materials, frontTireWidth, side, true, false);
     w.name = side === 1 ? 'FrontWheel_Right' : 'FrontWheel_Left';
+    w.userData.laulsSpinningWheel = true;
     steerPivot.add(w);
     wheelsGroup.add(steerPivot);
 
@@ -291,12 +293,14 @@ export function buildWheelsAssembly(materials: TruckMaterialSet): THREE.Group {
     for (const side of [1, -1] as const) {
       // Outer dual wheel
       const outerW = buildSingleWheel(materials, rearTireWidth, side, false, false);
+      outerW.userData.laulsSpinningWheel = true;
       outerW.position.set(ax, axleY, side * rearOuterHalf);
       wheelsGroup.add(outerW);
       spinningWheels.push(outerW);
 
       // Inner dual wheel
       const innerW = buildSingleWheel(materials, rearTireWidth, side, false, true);
+      innerW.userData.laulsSpinningWheel = true;
       innerW.position.set(ax, axleY, side * rearInnerHalf);
       wheelsGroup.add(innerW);
       spinningWheels.push(innerW);

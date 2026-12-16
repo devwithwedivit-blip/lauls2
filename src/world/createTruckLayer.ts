@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildTruckModel } from '../truck/buildTruckModel';
+import { buildTruckModel, cloneTruckForAnimation } from '../truck/buildTruckModel';
 import { TRUCK_SPECS } from '../truck/specs';
 import { buildTowerCrane, updateCraneKinematics } from '../crane/buildTowerCrane';
 import { createCraneMaterials } from '../crane/materials';
@@ -39,6 +39,7 @@ import {
   YARD2_ORIGIN,
 } from './stage4Layout';
 import { WHITE_GANTRY_DIMS, buildWhiteGantryCrane } from './buildWhiteGantryCrane';
+import { getRenderPixelRatio } from '../utils/renderPixelRatio';
 
 export interface TruckLayerOptions {
   container: HTMLElement;
@@ -54,7 +55,12 @@ export interface TruckLayerController {
   syncFrame: (frame: StoryFrameState, cam: IsoCameraState) => void;
   resize: (width: number, height: number) => void;
   setReducedMotion: (reduced: boolean) => void;
+  setPaused: (paused: boolean) => void;
   dispose: () => void;
+}
+
+function yieldToBrowser(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 0));
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -124,7 +130,9 @@ function applyLocalClippingPlane(root: THREE.Object3D, plane: THREE.Plane): void
  *      3D White Industrial Gantry Crane (matching the reference gantry cranes!), Yellow Storage V-Cradle,
  *      Hero SANY LAULS Truck #1 + Steel Coil unloading & Open Outdoor Parking Bay, + Live Stage 4 Rail Train
  */
-export function createTruckLayer(options: TruckLayerOptions): TruckLayerController {
+export async function createTruckLayer(
+  options: TruckLayerOptions
+): Promise<TruckLayerController> {
   const { container, onTruckReady, onRailTextureReady, onBeforeRender } = options;
   const isSoftwareGl = detectSoftwareWebGL();
 
@@ -135,13 +143,13 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
     powerPreference: 'high-performance',
   });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : getRenderPixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isSoftwareGl ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const initW = Math.max(1, container.clientWidth);
   const initH = Math.max(1, container.clientHeight);
@@ -151,6 +159,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   renderer.domElement.style.height = '100%';
   renderer.domElement.setAttribute('data-testid', 'three-truck-canvas');
   container.appendChild(renderer.domElement);
+  await yieldToBrowser();
 
   const maxAnisotropy = isSoftwareGl
     ? 1
@@ -162,6 +171,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
   pmrem.dispose();
+  await yieldToBrowser();
 
   // 3. Isometric Orthographic Camera (synced every frame via `syncOrthoCamera`)
   const camera = new THREE.OrthographicCamera(-40, 40, 25, -25, 1, 460);
@@ -259,119 +269,24 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   const craneRig = buildTowerCrane(craneMats);
   craneRig.root.position.set(YARD_LAYOUT.craneBaseX, 0, YARD_LAYOUT.craneBaseZ);
   scene.add(craneRig.root);
+  await yieldToBrowser();
 
-  // 6B. Stage 4 Asset: High-Detail 3D WHITE Industrial Gantry Crane (matches `part_2_6672a6df.png`!)
-  const whiteGantryRig = buildWhiteGantryCrane(isSoftwareGl);
-  whiteGantryRig.root.position.set(
-    YARD2_GANTRY_ANCHOR_WORLD.x,
-    0,
-    YARD2_GANTRY_ANCHOR_WORLD.z
-  );
-  scene.add(whiteGantryRig.root);
-
-  // Soft grounded contact shadows beneath the White Gantry Crane's sill bogies
+  // Stage 4 machinery is built when the story reaches the outbound chapter.
+  let whiteGantryRig: ReturnType<typeof buildWhiteGantryCrane> | null = null;
+  let liftingRig2: ReturnType<typeof buildLiftingRig> | null = null;
+  let stage4PropsGroup: THREE.Group | null = null;
+  let stage4BuildPromise: Promise<void> | null = null;
   const gantryShadows: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
-  for (const legZ of [WHITE_GANTRY_DIMS.legNorthZ, WHITE_GANTRY_DIMS.legSouthZ]) {
-    const s = makeContactShadow(9.4, 2.2, 0.62);
-    s.mesh.position.set(
-      YARD2_GANTRY_ANCHOR_WORLD.x + 0.4,
-      0.014,
-      YARD2_GANTRY_ANCHOR_WORLD.z + legZ - 0.2
-    );
-    scene.add(s.mesh);
-    gantryShadows.push(s);
-  }
-
-  // Stage 4 Storage V-Cradle & Open Outdoor Parking Bay Ground Markings (crisp 3D accents)
-  const stage4PropsGroup = new THREE.Group();
-  stage4PropsGroup.name = 'Stage4YardAccents';
   const stage4PropGeos: THREE.BufferGeometry[] = [];
   const stage4PropMats: THREE.Material[] = [];
 
-  const cradleYellowMat = new THREE.MeshStandardMaterial({
-    color: 0xe59c08,
-    roughness: 0.44,
-    metalness: 0.34,
-  });
-  const bayWhiteLineMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.65,
-    metalness: 0.04,
-  });
-  const wheelStopMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.82,
-    metalness: 0.06,
-  });
-  stage4PropMats.push(cradleYellowMat, bayWhiteLineMat, wheelStopMat);
-
-  // Yellow steel V-cradles anchored flush at the designated coil storage slot on the concrete yard
-  const storageCradleGroup = new THREE.Group();
-  storageCradleGroup.position.set(
-    YARD2_COIL_STORAGE_WORLD.x,
-    0,
-    YARD2_COIL_STORAGE_WORLD.z
-  );
-  storageCradleGroup.rotation.y = YARD2_LAYOUT.truckUnloadYawRad;
-  const beamGeo = new THREE.BoxGeometry(0.22, 0.16, 2.35);
-  const chockGeo = new THREE.BoxGeometry(0.24, 0.36, 0.22);
-  stage4PropGeos.push(beamGeo, chockGeo);
-  for (const dx of [-0.88, 0.88]) {
-    const beam = new THREE.Mesh(beamGeo, cradleYellowMat);
-    beam.position.set(dx, 0.08, 0);
-    beam.castShadow = !isSoftwareGl;
-    beam.receiveShadow = true;
-    storageCradleGroup.add(beam);
-    for (const side of [-1, 1]) {
-      const chock = new THREE.Mesh(chockGeo, cradleYellowMat);
-      chock.position.set(dx, 0.22, side * 0.84);
-      chock.rotation.x = side * 0.32;
-      chock.castShadow = !isSoftwareGl;
-      storageCradleGroup.add(chock);
-    }
-  }
-  stage4PropsGroup.add(storageCradleGroup);
-
-  // Crisp painted Open Outdoor Truck Parking Stall markings + wheel stop at (1592, 672)
-  const outdoorBayGroup = new THREE.Group();
-  outdoorBayGroup.position.set(
-    YARD2_LAYOUT.outdoorParkWorldX,
-    0.018,
-    YARD2_LAYOUT.outdoorParkWorldZ
-  );
-  outdoorBayGroup.rotation.y = YARD2_LAYOUT.outdoorParkYawRad;
-  const sideLineGeo = new THREE.BoxGeometry(14.0, 0.012, 0.18);
-  const endLineGeo = new THREE.BoxGeometry(0.18, 0.012, 4.4);
-  const stopBlockGeo = new THREE.BoxGeometry(0.32, 0.18, 2.4);
-  stage4PropGeos.push(sideLineGeo, endLineGeo, stopBlockGeo);
-
-  for (const sideZ of [-2.2, 2.2]) {
-    const line = new THREE.Mesh(sideLineGeo, bayWhiteLineMat);
-    line.position.set(0, 0, sideZ);
-    outdoorBayGroup.add(line);
-  }
-  const frontLine = new THREE.Mesh(endLineGeo, cradleYellowMat);
-  frontLine.position.set(7.0, 0, 0);
-  outdoorBayGroup.add(frontLine);
-  const stopBlock = new THREE.Mesh(stopBlockGeo, wheelStopMat);
-  stopBlock.position.set(6.2, 0.09, 0);
-  stopBlock.castShadow = !isSoftwareGl;
-  outdoorBayGroup.add(stopBlock);
-  stage4PropsGroup.add(outdoorBayGroup);
-
-  scene.add(stage4PropsGroup);
-
-  // Spreader beam & dual basket slings hanging from the White Gantry Crane's yellow hook saddle
-  const liftingRig2 = buildLiftingRig();
-  liftingRig2.root.scale.setScalar(STAGE4_VEHICLE_SCALE);
-  liftingRig2.root.rotation.y = YARD2_LAYOUT.truckUnloadYawRad;
-  scene.add(liftingRig2.root);
-
   // 7. Hero Asset #2: Scroll-driven SANY LAULS Truck #1 (`src/truck/buildTruckModel.ts`)
   const truckCtrl = buildTruckModel(maxAnisotropy, isSoftwareGl);
+  const loopTruckCtrl = cloneTruckForAnimation(truckCtrl);
   const truckGroundOffsetY = truckCtrl.root.position.y;
   truckCtrl.root.scale.setScalar(VEHICLE_VISUAL_SCALE);
   scene.add(truckCtrl.root);
+  await yieldToBrowser();
 
   // 8. Hero Asset #3: Existing 3D Steel Coil extracted from truck assembly + Location 1 Lifting Rig
   const coilAssembly = truckCtrl.assemblies.coil;
@@ -400,19 +315,20 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   liftingRig.root.scale.setScalar(VEHICLE_VISUAL_SCALE);
   liftingRig.root.rotation.y = TRUCK_PARK_YAW_RAD;
   scene.add(liftingRig.root);
+  await yieldToBrowser();
 
   // 9. Location 1 Asset #4: Continuously Looping SANY LAULS Truck #2 (S-path -> Warehouse Dock Bay T)
   const warehousePortalPlane = new THREE.Plane(
     new THREE.Vector3(0, 0, 1),
     -WAREHOUSE_DOOR_Z
   );
-  const loopTruckCtrl = buildTruckModel(maxAnisotropy, isSoftwareGl);
   const loopTruckGroundOffsetY = loopTruckCtrl.root.position.y;
   loopTruckCtrl.root.scale.setScalar(VEHICLE_VISUAL_SCALE);
   loopTruckCtrl.assemblies.coil.visible = false;
   loopTruckCtrl.assemblies.rigging.visible = false;
   applyLocalClippingPlane(loopTruckCtrl.root, warehousePortalPlane);
   scene.add(loopTruckCtrl.root);
+  await yieldToBrowser();
 
   loopTruckShadow.mat.clippingPlanes = [warehousePortalPlane];
   loopTruckShadow.mat.needsUpdate = true;
@@ -522,6 +438,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   let disposed = false;
   let notifiedReady = false;
   let reducedMotion = false;
+  let paused = false;
   let renderBusy = false;
   let pendingFrameId = 0;
   let pendingTimerId = 0;
@@ -536,6 +453,124 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
 
   let latestFrame: StoryFrameState | null = null;
   let latestCam: IsoCameraState | null = null;
+
+  function ensureStage4Scene(): Promise<void> {
+    if (stage4BuildPromise) return stage4BuildPromise;
+
+    stage4BuildPromise = (async () => {
+      await yieldToBrowser();
+      if (disposed) return;
+
+      whiteGantryRig = buildWhiteGantryCrane(isSoftwareGl);
+      whiteGantryRig.root.position.set(
+        YARD2_GANTRY_ANCHOR_WORLD.x,
+        0,
+        YARD2_GANTRY_ANCHOR_WORLD.z
+      );
+      whiteGantryRig.root.visible = false;
+      scene.add(whiteGantryRig.root);
+
+      for (const legZ of [WHITE_GANTRY_DIMS.legNorthZ, WHITE_GANTRY_DIMS.legSouthZ]) {
+        const shadow = makeContactShadow(9.4, 2.2, 0.62);
+        shadow.mesh.position.set(
+          YARD2_GANTRY_ANCHOR_WORLD.x + 0.4,
+          0.014,
+          YARD2_GANTRY_ANCHOR_WORLD.z + legZ - 0.2
+        );
+        shadow.mesh.visible = false;
+        scene.add(shadow.mesh);
+        gantryShadows.push(shadow);
+      }
+      await yieldToBrowser();
+      if (disposed) return;
+
+      const props = new THREE.Group();
+      props.name = 'Stage4YardAccents';
+      props.visible = false;
+      stage4PropsGroup = props;
+
+      const cradleYellowMat = new THREE.MeshStandardMaterial({
+        color: 0xe59c08,
+        roughness: 0.44,
+        metalness: 0.34,
+      });
+      const bayWhiteLineMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.65,
+        metalness: 0.04,
+      });
+      const wheelStopMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.82,
+        metalness: 0.06,
+      });
+      stage4PropMats.push(cradleYellowMat, bayWhiteLineMat, wheelStopMat);
+
+      const storageCradleGroup = new THREE.Group();
+      storageCradleGroup.position.set(
+        YARD2_COIL_STORAGE_WORLD.x,
+        0,
+        YARD2_COIL_STORAGE_WORLD.z
+      );
+      storageCradleGroup.rotation.y = YARD2_LAYOUT.truckUnloadYawRad;
+      const beamGeo = new THREE.BoxGeometry(0.22, 0.16, 2.35);
+      const chockGeo = new THREE.BoxGeometry(0.24, 0.36, 0.22);
+      stage4PropGeos.push(beamGeo, chockGeo);
+      for (const dx of [-0.88, 0.88]) {
+        const beam = new THREE.Mesh(beamGeo, cradleYellowMat);
+        beam.position.set(dx, 0.08, 0);
+        beam.castShadow = !isSoftwareGl;
+        beam.receiveShadow = true;
+        storageCradleGroup.add(beam);
+        for (const side of [-1, 1]) {
+          const chock = new THREE.Mesh(chockGeo, cradleYellowMat);
+          chock.position.set(dx, 0.22, side * 0.84);
+          chock.rotation.x = side * 0.32;
+          chock.castShadow = !isSoftwareGl;
+          storageCradleGroup.add(chock);
+        }
+      }
+      props.add(storageCradleGroup);
+
+      const outdoorBayGroup = new THREE.Group();
+      outdoorBayGroup.position.set(
+        YARD2_LAYOUT.outdoorParkWorldX,
+        0.018,
+        YARD2_LAYOUT.outdoorParkWorldZ
+      );
+      outdoorBayGroup.rotation.y = YARD2_LAYOUT.outdoorParkYawRad;
+      const sideLineGeo = new THREE.BoxGeometry(14.0, 0.012, 0.18);
+      const endLineGeo = new THREE.BoxGeometry(0.18, 0.012, 4.4);
+      const stopBlockGeo = new THREE.BoxGeometry(0.32, 0.18, 2.4);
+      stage4PropGeos.push(sideLineGeo, endLineGeo, stopBlockGeo);
+
+      for (const sideZ of [-2.2, 2.2]) {
+        const line = new THREE.Mesh(sideLineGeo, bayWhiteLineMat);
+        line.position.set(0, 0, sideZ);
+        outdoorBayGroup.add(line);
+      }
+      const frontLine = new THREE.Mesh(endLineGeo, cradleYellowMat);
+      frontLine.position.set(7.0, 0, 0);
+      outdoorBayGroup.add(frontLine);
+      const stopBlock = new THREE.Mesh(stopBlockGeo, wheelStopMat);
+      stopBlock.position.set(6.2, 0.09, 0);
+      stopBlock.castShadow = !isSoftwareGl;
+      outdoorBayGroup.add(stopBlock);
+      props.add(outdoorBayGroup);
+      scene.add(props);
+
+      liftingRig2 = buildLiftingRig();
+      liftingRig2.root.scale.setScalar(STAGE4_VEHICLE_SCALE);
+      liftingRig2.root.rotation.y = YARD2_LAYOUT.truckUnloadYawRad;
+      liftingRig2.root.visible = false;
+      scene.add(liftingRig2.root);
+
+      await yieldToBrowser();
+      if (!disposed && latestFrame && latestCam) scheduleNextFrame();
+    })();
+
+    return stage4BuildPromise;
+  }
 
   function applySceneState(frame: StoryFrameState, cam: IsoCameraState, nowMs: number) {
     syncOrthoCamera(camera, cam);
@@ -568,9 +603,9 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
     liftingRig.root.visible = !inYard2;
 
     shadowCatcherY2.visible = inYard2;
-    whiteGantryRig.root.visible = inYard2;
-    liftingRig2.root.visible = inYard2;
-    stage4PropsGroup.visible = inYard2;
+    if (whiteGantryRig) whiteGantryRig.root.visible = inYard2;
+    if (liftingRig2) liftingRig2.root.visible = inYard2;
+    if (stage4PropsGroup) stage4PropsGroup.visible = inYard2;
     for (const s of gantryShadows) s.mesh.visible = inYard2;
 
     // Active Hero SANY LAULS Truck #1 (Location 1 <-> Stage 4)
@@ -657,16 +692,18 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
 
       // Stage 4 White Industrial Gantry Crane Trolley + Hoist + Lifting Rig
       const s4 = frame.stage4;
-      whiteGantryRig.update({
-        trolleyZ: s4.gantry.trolleyZ,
-        hoistDrop: s4.gantry.hoistDrop,
-      });
-      liftingRig2.root.position.set(
-        s4.gantry.hookSaddleWorld.x,
-        s4.gantry.hookSaddleWorld.y,
-        s4.gantry.hookSaddleWorld.z
-      );
-      liftingRig2.update(s4.rigging.slingSlack, s4.coil.swayZRad, s4.coil.swayXRad);
+      if (whiteGantryRig && liftingRig2) {
+        whiteGantryRig.update({
+          trolleyZ: s4.gantry.trolleyZ,
+          hoistDrop: s4.gantry.hoistDrop,
+        });
+        liftingRig2.root.position.set(
+          s4.gantry.hookSaddleWorld.x,
+          s4.gantry.hookSaddleWorld.y,
+          s4.gantry.hookSaddleWorld.z
+        );
+        liftingRig2.update(s4.rigging.slingSlack, s4.coil.swayZRad, s4.coil.swayXRad);
+      }
 
       // Stage 4 Scroll-Synchronized Freight Train strictly clamped within Track 6 sleepers
       const s4Train = s4.train;
@@ -742,11 +779,15 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   }
 
   function scheduleNextFrame() {
-    if (disposed || renderBusy) return;
+    if (disposed || renderBusy || paused) return;
     renderBusy = true;
     pendingFrameId = requestAnimationFrame((nowMs) => {
       pendingFrameId = 0;
       if (disposed) return;
+      if (paused) {
+        renderBusy = false;
+        return;
+      }
       if (latestFrame && latestCam) {
         onBeforeRender?.(latestFrame, latestCam);
         applySceneState(latestFrame, latestCam, nowMs);
@@ -758,7 +799,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
       }
       const finish = () => {
         renderBusy = false;
-        if (!disposed && !reducedMotion) {
+        if (!disposed && !reducedMotion && !paused) {
           scheduleNextFrame();
         }
       };
@@ -773,7 +814,10 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
   function syncFrame(frame: StoryFrameState, cam: IsoCameraState) {
     latestFrame = frame;
     latestCam = cam;
-    if (!renderBusy) {
+    if (frame.chapter.index >= 3) {
+      void ensureStage4Scene().catch(() => {});
+    }
+    if (!renderBusy && !paused) {
       scheduleNextFrame();
     }
   }
@@ -785,7 +829,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
     renderer.setSize(safeW, safeH, false);
     if (latestCam) {
       latestCam = { ...latestCam, viewportWidth: safeW, viewportHeight: safeH };
-      if (!renderBusy) {
+      if (!renderBusy && !paused) {
         scheduleNextFrame();
       }
     }
@@ -793,7 +837,14 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
 
   function setReducedMotion(next: boolean) {
     reducedMotion = next;
-    if (!disposed && !renderBusy) {
+    if (!disposed && !renderBusy && !paused) {
+      scheduleNextFrame();
+    }
+  }
+
+  function setPaused(next: boolean) {
+    paused = next;
+    if (!disposed && !paused && !renderBusy) {
       scheduleNextFrame();
     }
   }
@@ -814,13 +865,13 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
       truckCtrl.root.add(coilAssembly);
     }
 
-    truckCtrl.dispose();
     loopTruckCtrl.dispose();
+    truckCtrl.dispose();
     craneRig.dispose();
-    whiteGantryRig.dispose();
+    whiteGantryRig?.dispose();
     craneMats.dispose();
     liftingRig.dispose();
-    liftingRig2.dispose();
+    liftingRig2?.dispose();
 
     for (const g of stage4PropGeos) g.dispose();
     for (const m of stage4PropMats) m.dispose();
@@ -859,6 +910,7 @@ export function createTruckLayer(options: TruckLayerOptions): TruckLayerControll
     syncFrame,
     resize,
     setReducedMotion,
+    setPaused,
     dispose,
   };
 }

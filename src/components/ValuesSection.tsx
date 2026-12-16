@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { BadgeCheck, Truck, Wrench } from 'lucide-react';
+import { OptimizedImage } from './OptimizedImage';
 
 const VALUE_CARDS = [
   {
@@ -66,11 +67,12 @@ export const ValuesSection: React.FC = () => {
               key={title}
               className="flex min-h-[26rem] flex-col border-b border-r border-slate-200 bg-white"
             >
-              <img
-                src={image}
+              <OptimizedImage
+                asset={image}
                 alt={imageAlt}
                 width={1200}
                 height={800}
+                sizes="(max-width: 767px) 92vw, 33vw"
                 loading="lazy"
                 className="aspect-[16/9] w-full object-cover"
               />
