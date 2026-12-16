@@ -173,7 +173,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
         header.classList.add('is-measuring', 'is-wide');
         menu.removeAttribute('popover');
 
-        const fitsInline = menu.scrollWidth <= nav.clientWidth + 1;
+        const fitsInline = inner.scrollWidth <= inner.clientWidth + 2;
 
         if (fitsInline) {
           isWideRef.current = true;
@@ -625,14 +625,14 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                 e.preventDefault();
                 onNavigateHome();
               }}
-              className="lauls-ev-brand inline-flex shrink-0 items-center bg-[#03237a] hover:bg-[#021c63] px-3.5 xl:px-5 py-2.5 transition-colors"
+              className="lauls-ev-brand inline-flex shrink-0 items-center bg-[#03237a] hover:bg-[#021c63] px-3 xl:px-4.5 py-2.5 transition-colors"
             >
               <img
                 src="/assets/lauls-limited-logo.png"
                 alt="Lauls Limited"
                 width={1760}
                 height={272}
-                className="h-[1.3rem] xl:h-[1.55rem] w-auto select-none"
+                className="h-[1.15rem] xl:h-[1.45rem] w-auto select-none"
               />
             </a>
 
@@ -672,7 +672,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                           closeMobileMenu();
                           onNavigateSection(item.sectionId);
                         }}
-                        className="lauls-ev-nav-link inline-flex h-full items-center px-2.5 xl:px-3.5 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors"
+                        className="lauls-ev-nav-link inline-flex h-full items-center px-2 xl:px-3 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors"
                       >
                         {item.label}
                       </a>
@@ -680,7 +680,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                       <button
                         type="button"
                         onClick={(e) => openDialog(item.mode, e.currentTarget)}
-                        className="lauls-ev-nav-link inline-flex h-full items-center px-2.5 xl:px-3.5 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
+                        className="lauls-ev-nav-link inline-flex h-full items-center px-2 xl:px-3 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
                       >
                         {item.label}
                       </button>
@@ -695,9 +695,9 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                     type="button"
                     aria-label="Search Lauls Limited services"
                     onClick={(e) => openDialog('search', e.currentTarget)}
-                    className="inline-flex h-full items-center justify-center border-l border-slate-200 px-3 xl:px-3.5 py-3 text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer transition-colors"
+                    className="inline-flex h-full items-center justify-center border-l border-slate-200 px-2.5 xl:px-3.5 py-2.5 text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer transition-colors"
                   >
-                    <Search className="w-4 h-4" aria-hidden="true" />
+                    <Search className="w-3.5 h-3.5 xl:w-4 xl:h-4" aria-hidden="true" />
                   </button>
                 </li>
 
@@ -706,10 +706,10 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                     type="button"
                     onClick={() => onLocaleChange(locale === 'EN' ? 'HI' : 'EN')}
                     aria-label={`Switch language, current ${locale}`}
-                    className="inline-flex h-full items-center gap-1 border-l border-slate-200 px-3 xl:px-3.5 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex h-full items-center gap-1 border-l border-slate-200 px-2.5 xl:px-3.5 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <span>{locale}</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                    <ChevronDown className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-600" aria-hidden="true" />
                   </button>
                 </li>
 
@@ -717,7 +717,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   <button
                     type="button"
                     onClick={(e) => openDialog('tracking', e.currentTarget)}
-                    className="inline-flex h-full items-center gap-2 border-l border-slate-200 px-3.5 xl:px-4 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex h-full items-center gap-1.5 xl:gap-2 border-l border-slate-200 px-2.5 xl:px-4 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <span>Shipment tracking</span>
                     <ArrowRight className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-700" aria-hidden="true" />
@@ -728,7 +728,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   <button
                     type="button"
                     onClick={(e) => openDialog('private', e.currentTarget)}
-                    className="inline-flex h-full w-full items-center justify-between gap-2.5 bg-[#006bd6] hover:bg-[#0058b3] px-3.5 xl:px-4.5 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-white cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex h-full w-full items-center justify-between gap-2 bg-[#006bd6] hover:bg-[#0058b3] px-3 xl:px-4 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-white cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <span>Private customers</span>
                     <ArrowRight className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" aria-hidden="true" />
@@ -739,7 +739,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   <button
                     type="button"
                     onClick={(e) => openDialog('freight', e.currentTarget)}
-                    className="inline-flex h-full w-full items-center justify-between gap-2.5 bg-[#03237a] hover:bg-[#02195a] px-3.5 xl:px-4.5 py-3 text-[0.78rem] xl:text-[0.85rem] font-normal text-white cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex h-full w-full items-center justify-between gap-2 bg-[#03237a] hover:bg-[#02195a] px-3 xl:px-4 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-white cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <span>Freight inquiry</span>
                     <ArrowRight className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" aria-hidden="true" />

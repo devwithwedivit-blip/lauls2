@@ -188,8 +188,14 @@ dialog {
   transition: none !important;
 }
 
-.lauls-ev-header-inner > * {
+.lauls-ev-header-inner > .lauls-ev-brand {
   flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.lauls-ev-header-inner > .lauls-ev-nav {
+  flex: 1 1 0%;
+  min-width: 0;
   white-space: nowrap;
 }
 
