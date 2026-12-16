@@ -295,6 +295,45 @@ dialog {
   margin-inline-start: 0;
 }
 
+/* Keep the full utility row visible on laptop screens where browser or OS scaling
+   reduces the CSS viewport below the physical screen width. */
+@media (min-width: 1024px) and (max-width: 1800px) {
+  .lauls-ev-header .lauls-ev-brand {
+    padding-inline: 0.5rem;
+  }
+
+  .lauls-ev-header .lauls-ev-brand > img {
+    height: 1.9rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-menu {
+    gap: 0.125rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-link {
+    padding-inline: 0.3rem;
+    font-size: 0.78rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-tools {
+    margin-inline-start: auto;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-tools > button {
+    width: 3.5rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-util:not(.lauls-ev-nav-tools) > button {
+    min-width: 4rem;
+    padding-inline: 0.5rem;
+  }
+
+  .lauls-ev-header.is-wide .lauls-ev-nav-cta > button {
+    min-width: 8.5rem;
+    padding-inline: 0.65rem;
+  }
+}
+
 .lauls-ev-header.is-wide .lauls-ev-menu::backdrop {
   display: none;
 }
