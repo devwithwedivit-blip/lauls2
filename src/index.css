@@ -203,6 +203,22 @@ dialog {
   position: relative;
 }
 
+.lauls-ev-brand-wordmark {
+  position: absolute;
+  inset: 0;
+  background: #03237a;
+  clip-path: inset(0 0 0 18%);
+  -webkit-mask-image: url('/assets/lauls-limited-logo.png');
+  mask-image: url('/assets/lauls-limited-logo.png');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
 .lauls-ev-brand[aria-current="page"]::after {
   content: "";
   position: absolute;
@@ -254,7 +270,7 @@ dialog {
   position: static;
   display: flex;
   flex-direction: row;
-  align-items: stretch;
+  align-items: center;
   flex: 1 1 0%;
   min-width: 0;
   inline-size: 100%;
@@ -268,7 +284,15 @@ dialog {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  gap: 0;
+  gap: 0.25rem;
+}
+
+.lauls-ev-header.is-wide .lauls-ev-nav-tools {
+  margin-inline-start: clamp(1.5rem, 10vw, 14rem);
+}
+
+.lauls-ev-menu[popover] .lauls-ev-nav-tools {
+  margin-inline-start: 0;
 }
 
 .lauls-ev-header.is-wide .lauls-ev-menu::backdrop {
