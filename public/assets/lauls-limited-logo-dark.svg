@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" role="img" aria-labelledby="title">
+  <title id="title">Lauls Limited</title>
+  <path fill="#078DEB" d="M8 7h25v7h-6v34h24c5 0 8 2 8 7H16c-5 0-8-3-8-8V15H5V10h3z"/>
+  <path fill="#25B8FF" d="M8 7h7v8H8z"/>
+  <text x="72" y="48" fill="#03237a" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="700" letter-spacing="-1.1">Lauls Limited</text>
+</svg>

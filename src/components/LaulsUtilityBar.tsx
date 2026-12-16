@@ -618,7 +618,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
             ref={headerInnerRef}
             className="lauls-ev-header-inner mx-auto flex w-full items-stretch justify-between"
           >
-            {/* Left Blue Brand Cell matching Emons red logo block */}
+            {/* White brand cell with a dark wordmark for clear contrast */}
             <a
               href="#top"
               aria-current="page"
@@ -626,14 +626,14 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                 e.preventDefault();
                 onNavigateHome();
               }}
-              className="lauls-ev-brand inline-flex shrink-0 items-center bg-[#03237a] hover:bg-[#021c63] px-3 2xl:px-4 py-2.5 transition-colors"
+              className="lauls-ev-brand inline-flex shrink-0 items-center bg-white hover:bg-slate-50 px-3 2xl:px-4 py-2.5 transition-colors"
             >
               <img
-                src="/assets/lauls-limited-logo.png"
+                src="/assets/lauls-limited-logo-dark.svg"
                 alt="Lauls Limited"
-                width={1760}
-                height={272}
-                className="h-[1.1rem] 2xl:h-[1.35rem] w-auto select-none"
+                width={380}
+                height={64}
+                className="h-[1.25rem] 2xl:h-[1.45rem] w-auto select-none"
               />
             </a>
 
@@ -691,8 +691,6 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   </li>
                 ))}
 
-                <li className="lauls-ev-nav-spacer" aria-hidden="true" />
-
                 <li className="lauls-ev-nav-util">
                   <button
                     type="button"
@@ -713,28 +711,6 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                   >
                     <span>{locale}</span>
                     <ChevronDown className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-slate-600" aria-hidden="true" />
-                  </button>
-                </li>
-
-                <li className="lauls-ev-nav-util">
-                  <button
-                    type="button"
-                    onClick={(e) => openDialog('tracking', e.currentTarget)}
-                    className="inline-flex h-full items-center gap-1.5 2xl:gap-2 border-l border-slate-200 px-2 2xl:px-3.5 py-2.5 text-[clamp(0.68rem,0.52rem+0.2vw,0.82rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50 cursor-pointer whitespace-nowrap transition-colors"
-                  >
-                    <span>Shipment tracking</span>
-                    <ArrowRight className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-slate-700" aria-hidden="true" />
-                  </button>
-                </li>
-
-                <li className="lauls-ev-nav-cta">
-                  <button
-                    type="button"
-                    onClick={(e) => openDialog('private', e.currentTarget)}
-                    className="inline-flex h-full w-full items-center justify-between gap-1.5 2xl:gap-2 bg-[#006bd6] hover:bg-[#0058b3] px-2.5 2xl:px-3.5 py-2.5 text-[clamp(0.68rem,0.52rem+0.2vw,0.82rem)] font-normal text-white cursor-pointer whitespace-nowrap transition-colors"
-                  >
-                    <span>Private customers</span>
-                    <ArrowRight className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 shrink-0" aria-hidden="true" />
                   </button>
                 </li>
 

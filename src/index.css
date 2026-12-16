@@ -239,10 +239,6 @@ dialog {
   display: flex;
 }
 
-.lauls-ev-menu[popover] .lauls-ev-nav-spacer {
-  display: none;
-}
-
 .lauls-ev-menu[popover] li > :is(button, a) {
   width: 100%;
   justify-content: flex-start;
@@ -273,11 +269,6 @@ dialog {
   background: transparent;
   box-shadow: none;
   gap: 0;
-}
-
-.lauls-ev-header.is-wide .lauls-ev-nav-spacer {
-  display: block;
-  flex: 1 1 auto;
 }
 
 .lauls-ev-header.is-wide .lauls-ev-menu::backdrop {

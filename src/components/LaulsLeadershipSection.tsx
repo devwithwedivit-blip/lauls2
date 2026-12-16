@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
+import { CheckCircle2, ChevronRight } from 'lucide-react';
 
 interface Leader {
   id: string;
@@ -9,8 +9,6 @@ interface Leader {
   quote: string;
   highlights: readonly string[];
   image: string;
-  bioHref: string;
-  bioLabel: string;
 }
 
 const LEADERS: readonly Leader[] = [
@@ -27,8 +25,6 @@ const LEADERS: readonly Leader[] = [
       'Built pan-India logistics network',
     ],
     image: '/assets/leadership/late-cs-gupta.jpg',
-    bioHref: 'https://lauls.in/about#heritage',
-    bioLabel: 'Read Full Story',
   },
   {
     id: 'abhay',
@@ -44,8 +40,6 @@ const LEADERS: readonly Leader[] = [
     ],
     // The source page pairs this portrait with Abhay's profile.
     image: '/assets/leadership/sudhir-gupta.jpg',
-    bioHref: 'https://lauls.in/about?leader=abhay#leadership',
-    bioLabel: 'Read Bio',
   },
   {
     id: 'sudhir',
@@ -61,8 +55,6 @@ const LEADERS: readonly Leader[] = [
     ],
     // The source page pairs this portrait with Sudhir's profile.
     image: '/assets/leadership/abhay-sagar-gupta.jpg',
-    bioHref: 'https://lauls.in/about?leader=sudhir#leadership',
-    bioLabel: 'Read Bio',
   },
   {
     id: 'kanishk',
@@ -73,8 +65,6 @@ const LEADERS: readonly Leader[] = [
       'Mechanical Engineer from University of Nottingham. Specializes in mechanical excellence in logistics and warehousing operations.',
     highlights: ['Logistics Automation', 'Warehousing Modernization', 'Fleet Management'],
     image: '/assets/leadership/kanishk-sagar-gupta.jpg',
-    bioHref: 'https://lauls.in/about?leader=kanishk#leadership',
-    bioLabel: 'Read Bio',
   },
   {
     id: 'atirav',
@@ -85,8 +75,6 @@ const LEADERS: readonly Leader[] = [
       'Educated at IHL Lausanne, Switzerland. Focuses on operational efficiency and modern HR practices.',
     highlights: ['Operational Scaling', 'Corporate HR Culture', 'International Operations'],
     image: '/assets/leadership/atirav-sagar-gupta.jpg',
-    bioHref: 'https://lauls.in/about?leader=atirav#leadership',
-    bioLabel: 'Read Bio',
   },
 ];
 
@@ -165,19 +153,19 @@ export const LaulsLeadershipSection: React.FC = () => {
             key={activeLeader.id}
             id={`leadership-profile-${uid}`}
             aria-live="polite"
-            className="grid min-h-[34rem] overflow-hidden rounded-[1.75rem] border border-blue-100/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] md:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.1fr)] lg:min-h-[38rem]"
+            className="grid min-h-[34rem] overflow-hidden rounded-[1.75rem] border border-blue-100/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] md:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.1fr)] lg:min-h-[38rem]"
           >
-            <div className="relative flex min-h-[22rem] items-end justify-center overflow-hidden bg-white px-4 pt-4 md:min-h-full md:px-0 md:pt-0">
+            <div className="relative min-h-[22rem] overflow-hidden bg-white md:min-h-[38rem]">
               <img
                 src={activeLeader.image}
                 alt={activeLeader.name}
                 loading="lazy"
                 decoding="async"
-                className="max-h-[30rem] w-full max-w-[31rem] object-contain object-bottom md:absolute md:inset-x-0 md:bottom-0 md:mx-auto md:h-[95%] md:w-full"
+                className="absolute inset-0 h-full w-full object-cover object-top"
               />
             </div>
 
-            <div className="flex flex-col justify-center px-6 pb-8 pt-5 sm:px-9 sm:pb-10 md:px-8 md:py-12 lg:px-10 xl:px-12">
+            <div className="flex flex-col justify-start px-6 pb-8 pt-7 sm:px-9 sm:pb-10 md:px-8 md:pt-12 lg:px-10 xl:px-12">
               <div className="flex items-center gap-2.5 text-[0.72rem] font-bold uppercase tracking-[0.11em] text-[#2563eb]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" aria-hidden="true" />
                 {activeLeader.eyebrow}
@@ -189,7 +177,7 @@ export const LaulsLeadershipSection: React.FC = () => {
                 {activeLeader.role}
               </p>
 
-              <blockquote className="mt-8 text-[1rem] italic leading-[1.65] text-slate-600 sm:mt-10 sm:text-[1.05rem]">
+              <blockquote className="mt-8 text-[1rem] italic leading-[1.65] text-slate-600 sm:mt-10 sm:text-[1.05rem] md:min-h-[8rem]">
                 “{activeLeader.quote}”
               </blockquote>
 
@@ -206,14 +194,6 @@ export const LaulsLeadershipSection: React.FC = () => {
                 ))}
               </ul>
 
-              <a
-                href={activeLeader.bioHref}
-                aria-label={`${activeLeader.bioLabel}: ${activeLeader.name}`}
-                className="mt-9 inline-flex min-h-[3.2rem] w-fit items-center gap-3 rounded-[0.95rem] bg-[#2563eb] px-7 py-3 text-[1rem] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.2)] transition-all hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_12px_24px_rgba(37,99,235,0.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
-              >
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                {activeLeader.bioLabel}
-              </a>
             </div>
           </article>
         </div>
