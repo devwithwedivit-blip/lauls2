@@ -1,5 +1,57 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Extralight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Clash Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
 html,
 body,
 #root {
@@ -8,6 +60,15 @@ body,
   width: 100%;
   min-height: 100%;
   background-color: #020617;
+  font-family: "Clash Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+button,
+input,
+select,
+textarea,
+dialog {
+  font-family: inherit;
 }
 
 .lauls-hotspot-trigger {
@@ -139,11 +200,11 @@ body,
 .lauls-ev-brand[aria-current="page"]::after {
   content: "";
   position: absolute;
-  inset-inline: 1.25rem;
+  inset-inline: 1rem;
   inset-block-end: 0;
-  block-size: 3px;
-  background: linear-gradient(90deg, #03237a 0%, #16a34a 100%);
-  border-radius: 3px 3px 0 0;
+  block-size: 2px;
+  background: #0098f7;
+  border-radius: 2px 2px 0 0;
 }
 
 .lauls-ev-menu[popover] {

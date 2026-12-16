@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Compass } from 'lucide-react';
 import {
   computeEnvironmentImageRect,
   computeStage4EnvironmentImageRect,
@@ -23,6 +22,12 @@ import {
   type YardHotspotOverlayHandle,
 } from './YardHotspotOverlay';
 import { LaulsLoadingOverlay } from './LaulsLoadingOverlay';
+import {
+  LaulsUtilityBar,
+  type LaulsDialogMode,
+  type LaulsLocale,
+  type LaulsUtilityBarHandle,
+} from './LaulsUtilityBar';
 
 const LazyLaulsEvHeroSection = React.lazy(() =>
   import('./LaulsEvHeroSection').then((module) => ({ default: module.LaulsEvHeroSection }))
@@ -40,11 +45,21 @@ const LazyValuesSection = React.lazy(() =>
   import('./ValuesSection').then((module) => ({ default: module.ValuesSection }))
 );
 
-const DeferredFooter: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const DeferredFooter: React.FC<{
+  forceMount?: boolean;
+  children: React.ReactNode;
+}> = ({ forceMount = false, children }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [shouldMount, setShouldMount] = useState(false);
+  const [shouldMount, setShouldMount] = useState(forceMount);
 
   useEffect(() => {
+    if (forceMount) {
+      setShouldMount(true);
+    }
+  }, [forceMount]);
+
+  useEffect(() => {
+    if (shouldMount) return;
     const container = containerRef.current;
     if (!container || typeof IntersectionObserver === 'undefined') {
       setShouldMount(true);
@@ -61,7 +76,7 @@ const DeferredFooter: React.FC<{ children: React.ReactNode }> = ({ children }) =
     );
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [shouldMount]);
 
   return (
     <div
@@ -110,6 +125,7 @@ export const LogisticsScrollStory: React.FC = () => {
 
   const truckLayerRef = useRef<TruckLayerController | null>(null);
   const hotspotOverlayRef = useRef<YardHotspotOverlayHandle | null>(null);
+  const utilityBarRef = useRef<LaulsUtilityBarHandle | null>(null);
   const envImageRef = useRef<HTMLImageElement | null>(null);
   const stage4ImageRef = useRef<HTMLImageElement | null>(null);
   const truck3DReadyRef = useRef(false);
@@ -123,8 +139,8 @@ export const LogisticsScrollStory: React.FC = () => {
   const [is3DTruckReady, setIs3DTruckReady] = useState(false);
   const [activeChapter, setActiveChapter] = useState<StoryChapter>(STORY_CHAPTERS[0]);
   const [displayProgressPct, setDisplayProgressPct] = useState(0);
-  const [dockCollapsed, setDockCollapsed] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [locale, setLocale] = useState<LaulsLocale>('EN');
+  const [forceMountLower, setForceMountLower] = useState(false);
   const [isBootLoading, setIsBootLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loaderFadingOut, setLoaderFadingOut] = useState(false);
@@ -200,12 +216,30 @@ export const LogisticsScrollStory: React.FC = () => {
     });
   }, []);
 
-  const scrollToLaulsEv = useCallback(() => {
-    const el = document.getElementById('lauls-ev-home');
-    el?.scrollIntoView({
-      behavior: reducedMotionRef.current ? 'auto' : 'smooth',
-    });
+  const navigateToSection = useCallback((sectionId: string) => {
+    setForceMountLower(true);
+    const behavior = reducedMotionRef.current ? 'auto' : 'smooth';
+    let attempts = 0;
+    const tryScroll = () => {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior });
+        return;
+      }
+      if (attempts < 40) {
+        attempts += 1;
+        window.setTimeout(tryScroll, 50);
+      }
+    };
+    requestAnimationFrame(tryScroll);
   }, []);
+
+  const openUtilityDialog = useCallback(
+    (mode: LaulsDialogMode, triggerEl?: HTMLElement | null) => {
+      utilityBarRef.current?.openDialog(mode, triggerEl);
+    },
+    []
+  );
 
   useEffect(() => {
     bootStartedAtRef.current = performance.now();
@@ -234,7 +268,6 @@ export const LogisticsScrollStory: React.FC = () => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const syncReducedMotion = () => {
       reducedMotionRef.current = mq.matches;
-      setReducedMotion(mq.matches);
       truckLayerRef.current?.setReducedMotion(mq.matches);
     };
     syncReducedMotion();
@@ -611,6 +644,15 @@ export const LogisticsScrollStory: React.FC = () => {
         />
       )}
 
+      {/* Emons-style White & Blue Segmented Utility Bar */}
+      <LaulsUtilityBar
+        ref={utilityBarRef}
+        locale={locale}
+        onLocaleChange={setLocale}
+        onNavigateSection={navigateToSection}
+        onNavigateHome={() => scrollToProgress(0)}
+      />
+
       <div
         ref={runwayRef}
         className="relative w-full"
@@ -632,7 +674,7 @@ export const LogisticsScrollStory: React.FC = () => {
             ref={canvas2dRef}
             data-testid="iso-map-canvas"
             className="absolute inset-0 block w-full h-full"
-            aria-label="LAULS isometric industrial logistics yard"
+            aria-label="Lauls Limited isometric industrial logistics yard"
           />
 
           {/* Layer 2: Synchronized Three.js Overlay (Tower Crane + Steel Coil + SANY Truck) */}
@@ -642,137 +684,94 @@ export const LogisticsScrollStory: React.FC = () => {
             className="absolute inset-0 w-full h-full pointer-events-none"
           />
 
-          {/* Layer 3: Interactive lauls.in Location 1 Expandable Information Hotspots */}
+          {/* Layer 3: Interactive lauls.in Location 1 & Stage 4 Expandable Information Hotspots */}
           <YardHotspotOverlay ref={hotspotOverlayRef} />
 
-          {/* Top-Left Editorial Story Chapter Card */}
-          <header className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 max-w-[310px] sm:max-w-[345px] pointer-events-auto">
-            <div className="rounded-xl border border-slate-700/75 bg-slate-950/88 px-4 py-3.5 shadow-xl">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-                  LAULS Industrial Yard
-                </span>
-                <span className="font-mono text-slate-300">{displayProgressPct}%</span>
-              </div>
-              <p className="mt-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-300">
-                {activeChapter.label}
-              </p>
-              <h1 className="mt-0.5 text-base sm:text-lg font-semibold leading-snug text-white">
-                {activeChapter.title}
-              </h1>
-              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-300">
-                {activeChapter.subtitle}
-              </p>
-              {reducedMotion && (
-                <p className="mt-2 text-[11px] text-slate-400">
-                  Reduced motion active — direct keyframe stepping enabled.
-                </p>
-              )}
-            </div>
-          </header>
-
-          {displayProgressPct < 4 && (
-            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 pointer-events-none">
-              <div className="rounded-lg border border-slate-700/75 bg-slate-950/84 px-3 py-1.5 text-xs font-medium text-slate-200 shadow-lg">
-                Scroll to scrub loading sequence
-              </div>
-            </div>
-          )}
-
-          {displayProgressPct >= 95 && (
-            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 pointer-events-auto">
-              <button
-                type="button"
-                onClick={scrollToLaulsEv}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-slate-950/88 hover:bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg cursor-pointer transition-colors"
-              >
-                <span>Scroll down for LAULS</span>
-                <ChevronDown className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          {/* Collapsible Bottom 4-Scene Timeline Dock */}
-          <nav
-            aria-label="Logistics story scenes"
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(740px,94vw)] flex flex-col items-center pointer-events-auto"
+          {/* Stagnant White & Blue Lauls Pvt Ltd Card (matches Emons editorial panel) */}
+          <aside
+            aria-label="About Lauls Private Limited"
+            className="absolute left-4 right-4 sm:right-auto sm:left-6 lg:left-8 bottom-12 sm:bottom-auto sm:top-[54%] sm:-translate-y-1/2 z-20 sm:w-[min(400px,calc(100vw-3rem))] pointer-events-auto"
           >
-            <button
-              type="button"
-              onClick={() => setDockCollapsed((v) => !v)}
-              aria-expanded={!dockCollapsed}
-              aria-label={dockCollapsed ? 'Show story controls' : 'Hide story controls'}
-              className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/88 px-3 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-900 transition-colors cursor-pointer"
-            >
-              {dockCollapsed ? (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  Show Timeline
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  Hide Timeline
-                </>
-              )}
-            </button>
-
-            {!dockCollapsed && (
-              <div className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 shadow-2xl">
-                <div className="flex items-center gap-3">
-                  <label htmlFor="story-progress-scrubber" className="sr-only">
-                    Scroll story progress
-                  </label>
-                  <input
-                    id="story-progress-scrubber"
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={displayProgressPct}
-                    onChange={(e) => scrollToProgress(Number(e.target.value) / 100)}
-                    className="w-full accent-sky-400 cursor-pointer h-1.5"
-                  />
-                  <span className="shrink-0 w-10 text-right font-mono text-xs text-slate-300">
-                    {displayProgressPct}%
-                  </span>
-                </div>
-
-                <div className="mt-2 grid grid-cols-4 gap-1.5">
-                  {STORY_CHAPTERS.map((ch) => {
-                    const isActive = ch.id === activeChapter.id;
-                    return (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() => scrollToProgress(ch.jumpProgress)}
-                        className={`rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer border ${
-                          isActive
-                            ? 'bg-sky-500/20 border-sky-400/70 text-white'
-                            : 'bg-slate-900/75 border-slate-800 text-slate-300 hover:bg-slate-800/80 hover:text-white'
-                        }`}
-                      >
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-sky-300">
-                          Stage {ch.index}
-                        </div>
-                        <div className="text-[11px] font-medium truncate">
-                          {ch.label.replace(/^(?:Scene|Stage)\s+\d\s*·\s*/, '')}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="rounded-xl border border-white/80 bg-white/90 backdrop-blur-md p-6 sm:p-7 text-slate-950 shadow-[0_20px_50px_rgba(2,6,23,0.18)]">
+              <h1 className="text-[clamp(1.6rem,1.1rem+1.5vw,2.35rem)] font-normal leading-[1.08] tracking-[-0.025em] text-slate-950 [text-wrap:balance]">
+                {locale === 'EN'
+                  ? 'Lauls Pvt Ltd – your trusted partner for steel & logistics'
+                  : 'लॉल्स प्रा. लि. – स्टील और औद्योगिक लॉजिस्टिक्स में आपका विश्वसनीय भागीदार'}
+              </h1>
+              <p
+                lang={locale === 'HI' ? 'hi' : undefined}
+                className="mt-4 text-[0.9375rem] leading-[1.58] text-slate-800 [text-wrap:pretty]"
+              >
+                {locale === 'EN'
+                  ? 'Lauls Private Limited is your partner for heavy steel, rail, and multi-modal logistics — established in 1933. Across 12 national hubs, 400+ commercial vehicles, 55T electric trucks, and 25 MW captive solar power, we deliver over 1,000,000 MT reliably and sustainably.'
+                  : '1933 में स्थापित लॉल्स प्राइवेट लिमिटेड स्टील, रेलवे और मल्टी-मोडल लॉजिस्टिक्स में आपका भरोसेमंद साझेदार है। 12 राष्ट्रीय हब, 400+ वाहन, 55T इलेक्ट्रिक ट्रक और 25 MW सौर ऊर्जा के साथ हम 10 लाख MT से अधिक का सुरक्षित परिवहन करते हैं।'}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('logistics-ecosystem')}
+                  className="lauls-ev-pill inline-flex min-h-[2.5rem] items-center rounded-full bg-[#006bd6] hover:bg-[#0058b3] px-4.5 py-2 text-[0.875rem] font-normal text-white shadow-[0_6px_18px_rgba(0,107,214,0.24)] cursor-pointer transition-all"
+                >
+                  Services overview
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => openUtilityDialog('freight', e.currentTarget)}
+                  className="lauls-ev-pill inline-flex min-h-[2.5rem] items-center rounded-full bg-[#03237a] hover:bg-[#02195a] px-4.5 py-2 text-[0.875rem] font-normal text-white shadow-[0_6px_18px_rgba(3,35,122,0.24)] cursor-pointer transition-all"
+                >
+                  For the freight request
+                </button>
               </div>
-            )}
+            </div>
+          </aside>
+
+          {/* Minimal Bottom 4-Stage Progress Rail (matching Emons bottom dot indicator) */}
+          <nav
+            aria-label="Logistics story progress"
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(320px,80vw)] pointer-events-auto"
+          >
+            <div className="relative flex items-center justify-between">
+              <div className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[2px] rounded-full bg-white/50" />
+              <div
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[2px] rounded-full bg-[#006bd6] transition-[width] duration-150 ease-out"
+                style={{
+                  width: `clamp(0px, calc(${displayProgressPct}% - 12px), calc(100% - 24px))`,
+                }}
+              />
+              {STORY_CHAPTERS.map((ch) => {
+                const isActive = ch.id === activeChapter.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => scrollToProgress(ch.jumpProgress)}
+                    aria-label={`Jump to ${ch.title}`}
+                    aria-current={isActive ? 'step' : undefined}
+                    className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full cursor-pointer group"
+                  >
+                    <span
+                      className={`block h-2.5 w-2.5 rounded-full border transition-all ${
+                        isActive
+                          ? 'scale-125 border-white bg-[#006bd6] shadow-[0_0_0_3px_rgba(0,107,214,0.3)]'
+                          : 'border-white/95 bg-white/80 group-hover:scale-110 group-hover:bg-white'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </nav>
         </div>
       </div>
 
-      {/* Sticky LAULS navigation spans the ecosystem, distribution, products, and values pages. */}
-      <DeferredFooter>
+      {/* Lower LAULS editorial sections */}
+      <DeferredFooter forceMount={forceMountLower}>
         <React.Suspense fallback={<div className="min-h-screen bg-white" />}>
-          <LazyLaulsEvHeroSection onBackToStory={() => scrollToProgress(0)}>
+          <LazyLaulsEvHeroSection
+            locale={locale}
+            onOpenDialog={openUtilityDialog}
+            onBackToStory={() => scrollToProgress(0)}
+          >
             <LazyLogisticsEcosystemSection />
             <LazyDistributionSection />
             <LazyProductsSection />
