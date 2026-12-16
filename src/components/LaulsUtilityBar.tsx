@@ -173,7 +173,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
         header.classList.add('is-measuring', 'is-wide');
         menu.removeAttribute('popover');
 
-        const fitsInline = inner.scrollWidth <= inner.clientWidth + 2;
+        const fitsInline = menu.scrollWidth <= nav.clientWidth;
 
         if (fitsInline) {
           isWideRef.current = true;
@@ -639,14 +639,14 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
             {/* Single Semantic Navigation Tree */}
             <nav
               aria-label="Lauls Limited primary navigation"
-              className="lauls-ev-nav flex flex-1 items-stretch justify-end min-w-0"
+              className="lauls-ev-nav flex flex-1 items-stretch justify-start min-w-0"
             >
               <button
                 type="button"
                 popoverTarget={menuId}
                 aria-controls={menuId}
                 aria-expanded={menuOpen}
-                className="lauls-ev-menu-btn inline-flex items-center gap-2 border-l border-slate-200 px-4 py-3 text-[0.875rem] font-medium text-slate-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                className="lauls-ev-menu-btn ml-auto inline-flex items-center gap-2 border-l border-slate-200 px-4 py-3 text-[0.875rem] font-medium text-slate-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
               >
                 {menuOpen ? (
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -662,7 +662,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                 role="list"
                 className="lauls-ev-menu list-none m-0 p-0"
               >
-                {NAV_ITEMS.map((item) => (
+                {NAV_ITEMS.map((item, idx) => (
                   <li key={item.label} className="lauls-ev-nav-item">
                     {'sectionId' in item ? (
                       <a
@@ -672,7 +672,9 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                           closeMobileMenu();
                           onNavigateSection(item.sectionId);
                         }}
-                        className="lauls-ev-nav-link inline-flex h-full items-center px-2 xl:px-3 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors"
+                        className={`lauls-ev-nav-link inline-flex h-full items-center ${
+                          idx === 0 ? 'pl-3.5 xl:pl-5 pr-2 xl:pr-3' : 'px-2 xl:px-3'
+                        } py-2.5 text-[clamp(0.7rem,0.55rem+0.22vw,0.84rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 whitespace-nowrap transition-colors`}
                       >
                         {item.label}
                       </a>
@@ -680,7 +682,7 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                       <button
                         type="button"
                         onClick={(e) => openDialog(item.mode, e.currentTarget)}
-                        className="lauls-ev-nav-link inline-flex h-full items-center px-2 xl:px-3 py-2.5 text-[clamp(0.7rem,0.55rem+0.24vw,0.85rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
+                        className="lauls-ev-nav-link inline-flex h-full items-center px-2 xl:px-3 py-2.5 text-[clamp(0.7rem,0.55rem+0.22vw,0.84rem)] font-normal text-slate-900 hover:text-[#006bd6] hover:bg-slate-50/90 cursor-pointer whitespace-nowrap transition-colors"
                       >
                         {item.label}
                       </button>
