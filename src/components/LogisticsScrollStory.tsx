@@ -230,9 +230,9 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
       const frame = evaluateStoryAtProgress(p, 0, reducedMotionRef.current);
       const isoCam = buildIsoCameraState(frame, viewW, viewH);
 
-      if (!truck3DReadyRef.current) {
-        paint2D(frame, isoCam);
-      }
+      // Keep the environment aligned with the 3D camera as story progress changes.
+      // The 3D animation loop renders independently, so this runs only on progress updates.
+      paint2D(frame, isoCam);
 
       truckLayerRef.current?.syncFrame(frame, isoCam);
       const runway = runwayRef.current;
