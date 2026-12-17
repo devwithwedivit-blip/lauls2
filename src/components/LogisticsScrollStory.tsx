@@ -259,10 +259,9 @@ export const LogisticsScrollStory: React.FC = () => {
     let stage4LoadStarted = false;
     let stage4LoadingImage: HTMLImageElement | null = null;
     let envLoadingImage: HTMLImageElement | null = null;
-    let stage4IdleCallbackId: number | null = null;
-    let stage4FallbackTimerId: number | null = null;
     let truckLayerIdleCallbackId: number | null = null;
-    let truckLayerFallbackTimerId: number | null = null;
+    let truckLayerScrollIdleTimerId: number | null = null;
+    let truckLayerLoadStarted = false;
     let stageIsVisible = true;
     const repaintCurrent = () => {
       if (unmounted) return;
@@ -315,20 +314,6 @@ export const LogisticsScrollStory: React.FC = () => {
       );
     };
 
-    const scheduleStage4Preload = () => {
-      const idleWindow = window as Window & {
-        requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
-      };
-      if (idleWindow.requestIdleCallback) {
-        stage4IdleCallbackId = idleWindow.requestIdleCallback(
-          () => startStage4Load('low'),
-          { timeout: 3500 }
-        );
-      } else {
-        stage4FallbackTimerId = window.setTimeout(() => startStage4Load('low'), 1800);
-      }
-    };
-
     const updateRendererVisibility = () => {
       truckLayerRef.current?.setPaused(!stageIsVisible || document.hidden);
     };
@@ -366,7 +351,6 @@ export const LogisticsScrollStory: React.FC = () => {
                 );
                 paint2D(frame, buildIsoCameraState(frame, viewW, viewH));
               }
-              scheduleStage4Preload();
             },
           });
         } catch {
@@ -393,14 +377,37 @@ export const LogisticsScrollStory: React.FC = () => {
     };
 
     const scheduleTruckLayer = () => {
+      if (unmounted || truckLayerLoadStarted || targetProgressRef.current <= 0.005) return;
+
+      // Wait until scrolling settles before downloading and building the Three.js scene.
+      // The canvas already paints a complete 2D fallback, so first paint and idle visits
+      // do not pay for WebGL, model construction, or its animation loop.
+      if (truckLayerScrollIdleTimerId !== null) {
+        window.clearTimeout(truckLayerScrollIdleTimerId);
+      }
       const idleWindow = window as Window & {
         requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+        cancelIdleCallback?: (id: number) => void;
       };
-      if (idleWindow.requestIdleCallback) {
-        truckLayerIdleCallbackId = idleWindow.requestIdleCallback(startTruckLayer, { timeout: 1200 });
-      } else {
-        truckLayerFallbackTimerId = window.setTimeout(startTruckLayer, 450);
+      if (truckLayerIdleCallbackId !== null) {
+        idleWindow.cancelIdleCallback?.(truckLayerIdleCallbackId);
+        truckLayerIdleCallbackId = null;
       }
+
+      truckLayerScrollIdleTimerId = window.setTimeout(() => {
+        truckLayerScrollIdleTimerId = null;
+        const startWhenIdle = () => {
+          truckLayerIdleCallbackId = null;
+          if (unmounted || truckLayerLoadStarted) return;
+          truckLayerLoadStarted = true;
+          startTruckLayer();
+        };
+        if (idleWindow.requestIdleCallback) {
+          truckLayerIdleCallbackId = idleWindow.requestIdleCallback(startWhenIdle);
+        } else {
+          startWhenIdle();
+        }
+      }, 800);
     };
 
     // 6. Scroll progress calculation & smooth damping loop
@@ -454,6 +461,7 @@ export const LogisticsScrollStory: React.FC = () => {
 
     const handleScroll = () => {
       targetProgressRef.current = computeScrollProgress();
+      scheduleTruckLayer();
       if (targetProgressRef.current >= 0.28) {
         startStage4Load('high');
       }
@@ -486,7 +494,7 @@ export const LogisticsScrollStory: React.FC = () => {
     targetProgressRef.current = initialP;
     smoothProgressRef.current = initialP;
     renderAtProgress(initialP);
-    scheduleTruckLayer();
+    if (initialP > 0.005) scheduleTruckLayer();
 
     return () => {
       unmounted = true;
@@ -494,15 +502,8 @@ export const LogisticsScrollStory: React.FC = () => {
         const idleWindow = window as Window & { cancelIdleCallback?: (id: number) => void };
         idleWindow.cancelIdleCallback?.(truckLayerIdleCallbackId);
       }
-      if (truckLayerFallbackTimerId !== null) {
-        window.clearTimeout(truckLayerFallbackTimerId);
-      }
-      if (stage4IdleCallbackId !== null) {
-        const idleWindow = window as Window & { cancelIdleCallback?: (id: number) => void };
-        idleWindow.cancelIdleCallback?.(stage4IdleCallbackId);
-      }
-      if (stage4FallbackTimerId !== null) {
-        window.clearTimeout(stage4FallbackTimerId);
+      if (truckLayerScrollIdleTimerId !== null) {
+        window.clearTimeout(truckLayerScrollIdleTimerId);
       }
       if (envLoadingImage && !envLoadingImage.complete) {
         envLoadingImage.onload = null;
