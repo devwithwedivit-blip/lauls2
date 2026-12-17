@@ -1,4 +1,4 @@
-/** Cap the WebGL and 2D backing stores together to protect mobile frame time. */
+/** Match the WebGL and 2D backing stores to source-image detail and device capacity. */
 export function getRenderPixelRatio(): number {
   const devicePixelRatio = window.devicePixelRatio || 1;
   const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
@@ -8,6 +8,6 @@ export function getRenderPixelRatio(): number {
     ((navigator.hardwareConcurrency || 8) <= 4 ||
       (device.deviceMemory !== undefined && device.deviceMemory <= 4));
 
-  const maxPixelRatio = !isMobileViewport ? 2 : hasLimitedResources ? 1.25 : 1.5;
+  const maxPixelRatio = hasLimitedResources ? 1.25 : 1.5;
   return Math.min(devicePixelRatio, maxPixelRatio);
 }
