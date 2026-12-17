@@ -203,30 +203,11 @@ dialog {
   position: relative;
 }
 
-.lauls-ev-brand-wordmark {
-  position: absolute;
-  inset: 0;
-  background: #03237a;
-  clip-path: inset(0 0 0 18%);
-  -webkit-mask-image: url('/assets/lauls-limited-logo-cc2af77dcd.webp');
-  mask-image: url('/assets/lauls-limited-logo-cc2af77dcd.webp');
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  pointer-events: none;
-}
-
-.lauls-ev-brand[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 1rem;
-  inset-block-end: 0;
-  block-size: 2px;
-  background: #0098f7;
-  border-radius: 2px 2px 0 0;
+.lauls-ev-brand > img {
+  width: 2.5rem;
+  height: 2.25rem;
+  object-fit: cover;
+  object-position: left center;
 }
 
 .lauls-ev-menu[popover] {
@@ -344,6 +325,7 @@ dialog {
   }
 
   .lauls-ev-header .lauls-ev-brand > img {
+    width: 2.125rem;
     height: 1.9rem;
   }
 
@@ -452,10 +434,6 @@ dialog {
 @media (forced-colors: active) {
   .lauls-ev-header {
     border-bottom: 1px solid CanvasText;
-  }
-
-  .lauls-ev-brand[aria-current="page"]::after {
-    background: Highlight;
   }
 
   .lauls-ev-pill,

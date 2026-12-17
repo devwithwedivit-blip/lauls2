@@ -271,9 +271,10 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
             ref={headerInnerRef}
             className="lauls-ev-header-inner mx-auto flex min-h-[4.25rem] w-full items-center justify-between gap-2 p-1.5 sm:gap-3 sm:p-2"
           >
-            {/* Recolor the supplied white wordmark while preserving its blue emblem. */}
+            {/* Show the emblem from the supplied logo asset without its wordmark. */}
             <a
               href="#top"
+              aria-label="Lauls Limited home"
               aria-current="page"
               onClick={(e) => {
                 e.preventDefault();
@@ -286,9 +287,8 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
                 alt="Lauls Limited"
                 width={1056}
                 height={163}
-                className="h-9 w-auto select-none"
+                className="select-none"
               />
-              <span className="lauls-ev-brand-wordmark" aria-hidden="true" />
             </a>
 
             {/* Single Semantic Navigation Tree */}
