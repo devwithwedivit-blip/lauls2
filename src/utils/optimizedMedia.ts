@@ -12,29 +12,29 @@ export const OPTIMIZED_MEDIA: Record<string, OptimizedImageSources> = {
   "/assets/aistudio/Isometric_Industrial_Logistics_Complex_0759c874.png": {
     "avif": [
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w960-f74496667f.avif",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w960-0ba2919062.avif",
         "width": 960
       },
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1280-b3ae2e8f5c.avif",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1280-be58b5ccaa.avif",
         "width": 1280
       },
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1941-eb74d73841.avif",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1941-544a8918c7.avif",
         "width": 1941
       }
     ],
     "webp": [
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w960-51ecaf7ee9.webp",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w960-9066d8f475.webp",
         "width": 960
       },
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1280-6c409a699a.webp",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1280-0db361d8a7.webp",
         "width": 1280
       },
       {
-        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1941-6e32522b37.webp",
+        "src": "/assets/optimized/environment/Isometric_Industrial_Logistics_Complex_0759c874-w1941-45e6812cba.webp",
         "width": 1941
       }
     ]

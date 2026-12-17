@@ -629,10 +629,10 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
               className="lauls-ev-brand inline-flex h-12 shrink-0 items-center rounded-xl bg-white px-3 hover:bg-slate-50 sm:px-4 lg:px-5 transition-colors"
             >
               <img
-                src="/assets/lauls-limited-logo.png"
+                src="/assets/lauls-limited-logo-cc2af77dcd.webp"
                 alt="Lauls Limited"
-                width={1760}
-                height={272}
+                width={1056}
+                height={163}
                 className="h-9 w-auto select-none"
               />
               <span className="lauls-ev-brand-wordmark" aria-hidden="true" />

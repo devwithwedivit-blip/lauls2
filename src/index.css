@@ -208,8 +208,8 @@ dialog {
   inset: 0;
   background: #03237a;
   clip-path: inset(0 0 0 18%);
-  -webkit-mask-image: url('/assets/lauls-limited-logo.png');
-  mask-image: url('/assets/lauls-limited-logo.png');
+  -webkit-mask-image: url('/assets/lauls-limited-logo-cc2af77dcd.webp');
+  mask-image: url('/assets/lauls-limited-logo-cc2af77dcd.webp');
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-position: center;
