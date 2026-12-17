@@ -8,5 +8,6 @@ export function getRenderPixelRatio(): number {
     ((navigator.hardwareConcurrency || 8) <= 4 ||
       (device.deviceMemory !== undefined && device.deviceMemory <= 4));
 
-  return Math.min(devicePixelRatio, hasLimitedResources ? 1.5 : 2);
+  const maxPixelRatio = !isMobileViewport ? 2 : hasLimitedResources ? 1.25 : 1.5;
+  return Math.min(devicePixelRatio, maxPixelRatio);
 }
