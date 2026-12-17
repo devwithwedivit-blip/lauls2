@@ -354,9 +354,6 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
         try {
           createdTruckLayer = await createTruckLayer({
             container: threeMount,
-            onBeforeRender: (frame, isoCam) => {
-              paint2D(frame, isoCam);
-            },
             onTruckReady: () => {
               if (!truck3DReadyRef.current) {
                 truck3DReadyRef.current = true;

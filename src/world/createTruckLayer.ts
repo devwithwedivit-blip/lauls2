@@ -50,8 +50,6 @@ export interface TruckLayerOptions {
   onRailTextureReady?: (texture: 'train-sprite' | 'train-shadow', loaded: boolean) => void;
   /** Reports progress while the first procedural truck scene is constructed. */
   onInitializationProgress?: (progress: number) => void;
-  /** Fired right before WebGL draws so the environment canvas paints in exact lockstep */
-  onBeforeRender?: (frame: StoryFrameState, cam: IsoCameraState) => void;
 }
 
 export interface TruckLayerController {
@@ -137,7 +135,6 @@ export async function createTruckLayer(
     onTruckReady,
     onRailTextureReady,
     onInitializationProgress,
-    onBeforeRender,
   } = options;
   const isSoftwareGl = detectSoftwareWebGL();
 
@@ -801,7 +798,6 @@ export async function createTruckLayer(
         return;
       }
       if (latestFrame && latestCam) {
-        onBeforeRender?.(latestFrame, latestCam);
         applySceneState(latestFrame, latestCam, nowMs);
         renderer.render(scene, camera);
         if (!notifiedReady) {
