@@ -277,8 +277,6 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
     let stage4LoadStarted = false;
     let stage4LoadingImage: HTMLImageElement | null = null;
     let envLoadingImage: HTMLImageElement | null = null;
-    let truckLayerIdleCallbackId: number | null = null;
-    let truckLayerScrollIdleTimerId: number | null = null;
     let truckLayerLoadStarted = false;
     let stageIsVisible = true;
     const repaintCurrent = () => {
@@ -348,7 +346,8 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
     // 5. Load the procedural Three.js chunk after the first 2D frame is visible.
     let truckLayer: TruckLayerController | null = null;
     const startTruckLayer = () => {
-      if (unmounted) return;
+      if (unmounted || truckLayerLoadStarted) return;
+      truckLayerLoadStarted = true;
       void import('../world/createTruckLayer').then(async ({ createTruckLayer }) => {
         if (unmounted) return;
         let createdTruckLayer: TruckLayerController;
@@ -392,40 +391,6 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
       }).catch(() => {
         // Keep the responsive 2D scene available if the 3D chunk fails to load.
       });
-    };
-
-    const scheduleTruckLayer = () => {
-      if (unmounted || truckLayerLoadStarted || targetProgressRef.current <= 0.005) return;
-
-      // Wait until scrolling settles before downloading and building the Three.js scene.
-      // The canvas already paints a complete 2D fallback, so first paint and idle visits
-      // do not pay for WebGL, model construction, or its animation loop.
-      if (truckLayerScrollIdleTimerId !== null) {
-        window.clearTimeout(truckLayerScrollIdleTimerId);
-      }
-      const idleWindow = window as Window & {
-        requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
-        cancelIdleCallback?: (id: number) => void;
-      };
-      if (truckLayerIdleCallbackId !== null) {
-        idleWindow.cancelIdleCallback?.(truckLayerIdleCallbackId);
-        truckLayerIdleCallbackId = null;
-      }
-
-      truckLayerScrollIdleTimerId = window.setTimeout(() => {
-        truckLayerScrollIdleTimerId = null;
-        const startWhenIdle = () => {
-          truckLayerIdleCallbackId = null;
-          if (unmounted || truckLayerLoadStarted) return;
-          truckLayerLoadStarted = true;
-          startTruckLayer();
-        };
-        if (idleWindow.requestIdleCallback) {
-          truckLayerIdleCallbackId = idleWindow.requestIdleCallback(startWhenIdle);
-        } else {
-          startWhenIdle();
-        }
-      }, 800);
     };
 
     // 6. Scroll progress calculation & smooth damping loop
@@ -479,7 +444,6 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
 
     const handleScroll = () => {
       targetProgressRef.current = computeScrollProgress();
-      scheduleTruckLayer();
       if (targetProgressRef.current >= 0.28) {
         startStage4Load('high');
       }
@@ -512,17 +476,11 @@ export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = (
     targetProgressRef.current = initialP;
     smoothProgressRef.current = initialP;
     renderAtProgress(initialP);
-    if (initialP > 0.005) scheduleTruckLayer();
+    // Start loading the 3D assets on page entry, instead of waiting for scroll idle.
+    startTruckLayer();
 
     return () => {
       unmounted = true;
-      if (truckLayerIdleCallbackId !== null) {
-        const idleWindow = window as Window & { cancelIdleCallback?: (id: number) => void };
-        idleWindow.cancelIdleCallback?.(truckLayerIdleCallbackId);
-      }
-      if (truckLayerScrollIdleTimerId !== null) {
-        window.clearTimeout(truckLayerScrollIdleTimerId);
-      }
       if (envLoadingImage && !envLoadingImage.complete) {
         envLoadingImage.onload = null;
         envLoadingImage.onerror = null;

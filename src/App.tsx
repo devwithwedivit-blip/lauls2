@@ -145,7 +145,13 @@ export default function App() {
   const utilityBarRef = useRef<LaulsUtilityBarHandle>(null);
   const pendingNavigationRef = useRef<StoryNavigationRequest | null>(null);
   const [locale, setLocale] = useState<LaulsLocale>('EN');
-  const [storyActive, setStoryActive] = useState(false);
+  const [storyActive, setStoryActive] = useState(true);
+
+  useEffect(() => {
+    // Fetch the procedural 3D scene alongside the story code so the truck, crane,
+    // and coil can start building as soon as the story mounts.
+    void import('./world/createTruckLayer').catch(() => {});
+  }, []);
 
   const activateStory = useCallback(() => {
     setStoryActive(true);
