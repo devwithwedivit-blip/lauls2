@@ -158,7 +158,9 @@ const PRODUCT_FAMILIES: readonly ProductFamily[] = [
   },
 ];
 
-export const ProductsSection: React.FC = () => {
+export const ProductsSection: React.FC<{
+  onNavigateSection: (sectionId: string) => void;
+}> = ({ onNavigateSection }) => {
   const uid = useId().replace(/:/g, '');
 
   return (
@@ -259,9 +261,11 @@ export const ProductsSection: React.FC = () => {
                   </div>
                   <h4 className="mt-2 flex items-start justify-between gap-3 text-[1.05rem] font-semibold leading-snug tracking-tight">
                     <a
-                      href="https://lauls.in/contact"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="#lauls-contact"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onNavigateSection('lauls-contact');
+                      }}
                       aria-label={`Request specifications for ${product.title}`}
                       className="lauls-eco-card-btn text-left focus-visible:outline-none"
                     >
@@ -299,9 +303,11 @@ export const ProductsSection: React.FC = () => {
             </p>
           </div>
           <a
-            href="https://lauls.in/contact"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#lauls-contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigateSection('lauls-contact');
+            }}
             className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#006bd6] px-5 py-2.5 text-[0.875rem] font-medium text-white transition-colors hover:bg-[#0058b3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#03237a]"
           >
             Request a quote

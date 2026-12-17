@@ -49,6 +49,9 @@ const LazyGlobeSection = React.lazy(() =>
 const LazyLeadershipSection = React.lazy(() =>
   import('./LaulsLeadershipSection').then((module) => ({ default: module.LaulsLeadershipSection }))
 );
+const LazyContactUsSection = React.lazy(() =>
+  import('./ContactUsSection').then((module) => ({ default: module.ContactUsSection }))
+);
 
 const DeferredFooter: React.FC<{
   forceMount?: boolean;
@@ -97,7 +100,9 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
-export const LogisticsScrollStory: React.FC = () => {
+export const LogisticsScrollStory: React.FC<{ initialLocale?: LaulsLocale }> = ({
+  initialLocale = 'EN',
+}) => {
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvas2dRef = useRef<HTMLCanvasElement>(null);
@@ -119,7 +124,7 @@ export const LogisticsScrollStory: React.FC = () => {
   const [is3DTruckReady, setIs3DTruckReady] = useState(false);
   const [activeChapter, setActiveChapter] = useState<StoryChapter>(STORY_CHAPTERS[0]);
   const [displayProgressPct, setDisplayProgressPct] = useState(0);
-  const [locale, setLocale] = useState<LaulsLocale>('EN');
+  const [locale, setLocale] = useState<LaulsLocale>(initialLocale);
   const [forceMountLower, setForceMountLower] = useState(false);
 
   const scrollToProgress = useCallback((p: number) => {
@@ -158,6 +163,19 @@ export const LogisticsScrollStory: React.FC = () => {
     },
     []
   );
+
+  useEffect(() => {
+    const handleStoryNavigation = (event: Event) => {
+      const detail = (event as CustomEvent<
+        | { type: 'section'; value: string }
+        | { type: 'progress'; value: number }
+      >).detail;
+      if (detail?.type === 'section') navigateToSection(detail.value);
+      if (detail?.type === 'progress') scrollToProgress(detail.value);
+    };
+    window.addEventListener('lauls:story-navigation', handleStoryNavigation);
+    return () => window.removeEventListener('lauls:story-navigation', handleStoryNavigation);
+  }, [navigateToSection, scrollToProgress]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -660,12 +678,13 @@ export const LogisticsScrollStory: React.FC = () => {
             onOpenDialog={openUtilityDialog}
             onBackToStory={() => scrollToProgress(0)}
           >
-            <LazyLogisticsEcosystemSection />
+            <LazyLogisticsEcosystemSection onNavigateSection={navigateToSection} />
             <LazyDistributionSection />
-            <LazyProductsSection />
+            <LazyProductsSection onNavigateSection={navigateToSection} />
             <LazyValuesSection />
             <LazyGlobeSection />
             <LazyLeadershipSection />
+            <LazyContactUsSection />
           </LazyLaulsEvHeroSection>
         </React.Suspense>
       </DeferredFooter>

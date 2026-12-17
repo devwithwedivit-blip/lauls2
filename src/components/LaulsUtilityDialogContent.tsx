@@ -60,11 +60,11 @@ const DIALOG_INFO: Record<
     title: 'Connect with Lauls Limited Dispatch',
     badge: 'Lauls Limited · Contact',
     summary:
-      'Reach our corporate headquarters and Delhi-NCR electric haulage operations center at Plot 33-B, NIT, Faridabad, Haryana (121001) or visit lauls.in.',
+      'Reach our corporate headquarters and Delhi-NCR electric haulage operations center at Plot 33-B, NIT, Faridabad, Haryana (121001).',
     highlights: [
       { label: 'Headquarters', value: '33-B, NIT, Faridabad' },
       { label: 'NCR EV Corridor', value: 'Faridabad – Palwal – Delhi' },
-      { label: 'Official website', value: 'https://lauls.in' },
+      { label: 'Email', value: 'info@lauls.in' },
     ],
   },
   careers: {
@@ -75,7 +75,7 @@ const DIALOG_INFO: Record<
     highlights: [
       { label: 'Focus areas', value: 'EV Fleet · Supply Chain · Rail' },
       { label: 'Primary hub', value: 'Faridabad & Prithla, NCR' },
-      { label: 'Portal', value: 'lauls.in' },
+      { label: 'Contact', value: 'info@lauls.in' },
     ],
   },
 };
@@ -83,12 +83,16 @@ interface LaulsUtilityDialogContentProps {
   mode: LaulsDialogMode;
   uid: string;
   setDialogMode: (mode: LaulsDialogMode) => void;
+  onClose: () => void;
+  onNavigateSection: (sectionId: string) => void;
 }
 
 export default function LaulsUtilityDialogContent({
   mode,
   uid,
   setDialogMode,
+  onClose,
+  onNavigateSection,
 }: LaulsUtilityDialogContentProps) {
   const [trackingCode, setTrackingCode] = useState('LAULS-5536');
   const [trackingLookup, setTrackingLookup] = useState<string | null>(null);
@@ -177,15 +181,17 @@ export default function LaulsUtilityDialogContent({
                 <p className="text-[0.92rem] leading-[1.55] text-slate-700">
                   Our Faridabad NIT dispatch desk coordinates 55T electric trucks, 400+ pan-India fleet assets, and multi-modal rail stockyards.
                 </p>
-                <a
-                  href="https://lauls.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onNavigateSection('lauls-contact');
+                  }}
                   className="inline-flex items-center gap-2 text-[0.9rem] font-semibold text-[#006bd6] underline underline-offset-4"
                 >
-                  Continue to lauls.in
+                  Contact Lauls
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </a>
+                </button>
               </div>
             ) : (
               <form
@@ -247,14 +253,16 @@ export default function LaulsUtilityDialogContent({
                   </div>
                 </div>
                 <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-                  <a
-                    href="https://lauls.in"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNavigateSection('lauls-contact');
+                    }}
                     className="text-[0.875rem] font-medium text-[#006bd6] underline underline-offset-4"
                   >
-                    Visit official lauls.in
-                  </a>
+                    Contact Lauls
+                  </button>
                   <button
                     type="submit"
                     className="inline-flex items-center gap-2 rounded-full bg-[#03237a] hover:bg-[#02195a] px-5 py-2.5 text-[0.9rem] font-medium text-white cursor-pointer transition-colors"
@@ -348,15 +356,17 @@ export default function LaulsUtilityDialogContent({
             ))}
           </dl>
           <div className="pt-1 flex items-center justify-between gap-3">
-            <a
-              href="https://lauls.in"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onNavigateSection('lauls-contact');
+              }}
               className="inline-flex items-center gap-1.5 text-[0.9rem] font-semibold text-[#006bd6] underline underline-offset-4"
             >
-              Explore lauls.in
+              Contact Lauls
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
+            </button>
           </div>
         </div>
       );

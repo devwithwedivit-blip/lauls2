@@ -15,7 +15,9 @@ import { OptimizedImage } from './OptimizedImage';
 
 const HASH_PREFIX = '#ecosystem/';
 
-export const LogisticsEcosystemSection: React.FC = () => {
+export const LogisticsEcosystemSection: React.FC<{
+  onNavigateSection: (sectionId: string) => void;
+}> = ({ onNavigateSection }) => {
   const uid = useId().replace(/:/g, '');
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const dialogScrollRef = useRef<HTMLDivElement | null>(null);
@@ -253,12 +255,15 @@ export const LogisticsEcosystemSection: React.FC = () => {
 
                 <div className="flex items-center gap-2.5 shrink-0">
                   <a
-                    href="https://lauls.in"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="#lauls-contact"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      closeServicePage();
+                      onNavigateSection('lauls-contact');
+                    }}
                     className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#006bd6] hover:bg-[#0058b3] px-4 py-2 text-[0.85rem] font-medium text-white transition-colors"
                   >
-                    <span>lauls.in</span>
+                    <span>Contact Lauls</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                   <button
@@ -380,12 +385,15 @@ export const LogisticsEcosystemSection: React.FC = () => {
                     </p>
                     <div className="pt-1 flex flex-wrap gap-3">
                       <a
-                        href="https://lauls.in"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href="#lauls-contact"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          closeServicePage();
+                          onNavigateSection('lauls-contact');
+                        }}
                         className="inline-flex items-center gap-2 rounded-full bg-[#03237a] hover:bg-[#02195a] px-5 py-2.5 text-[0.875rem] font-medium text-white transition-colors"
                       >
-                        <span>Visit lauls.in</span>
+                        <span>Contact Lauls</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                       <button

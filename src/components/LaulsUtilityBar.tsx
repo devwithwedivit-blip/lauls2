@@ -37,7 +37,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Premium Steel Distribution', sectionId: 'lauls-distribution' },
   { label: 'Our Values', sectionId: 'lauls-values' },
   { label: 'Leadership', sectionId: 'lauls-leadership' },
-  { label: 'Contact', mode: 'contact' },
+  { label: 'Contact', sectionId: 'lauls-contact' },
   { label: 'Careers', mode: 'careers' },
 ];
 
@@ -397,7 +397,13 @@ export const LaulsUtilityBar = React.forwardRef<LaulsUtilityBarHandle, LaulsUtil
           </div>
           {dialogMode && (
             <React.Suspense fallback={<div role="status" className="py-8 text-center text-slate-500">Loading…</div>}>
-              <LazyDialogContent mode={dialogMode} uid={uid} setDialogMode={setDialogMode} />
+              <LazyDialogContent
+                mode={dialogMode}
+                uid={uid}
+                setDialogMode={setDialogMode}
+                onClose={closeModal}
+                onNavigateSection={onNavigateSection}
+              />
             </React.Suspense>
           )}
         </dialog>
